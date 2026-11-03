@@ -31,7 +31,13 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - name: - name: Setup Android SDK
+  
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+
   uses: android-actions/setup-android@v3
   with:
     packages: 'platform-tools'
