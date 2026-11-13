@@ -1,5 +1,6 @@
 import type { SindhuCommand } from "./commands";
 import { authorizeSindhuFamilyUiAction } from "./family-ui-controller";
+import { loadSindhuAccessProfile, isMasterAccess } from "./family-access-service";
 import type { SindhuFamilyUiCapability } from "./family-ui-contract";
 
 import {
@@ -77,7 +78,13 @@ export async function executeSindhuAction(
 if (requiredCapability !== null) {
       const authorized = await authorizeSindhuFamilyUiAction(requiredCapability);
       if (authorized !== true) {
-        return failure("இந்தச் செயலுக்கு Family Access அனுமதி இல்லை.");
+        // Master access is authorized by the primary command gate. The Family UI
+        // boundary intentionally rejects non-family profiles, so do not apply it
+        // as a second gate to an already authenticated Master.
+        const profile = await loadSindhuAccessProfile();
+        if (!isMasterAccess(profile)) {
+          return failure("இந்தச் செயலுக்கு Family Access அனுமதி இல்லை.");
+        }
       }
     }
     switch (command.kind) {
