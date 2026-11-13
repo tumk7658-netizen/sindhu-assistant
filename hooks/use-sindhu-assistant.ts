@@ -331,9 +331,13 @@ const travelSessionStartedAt = useRef(0);
       }
 
       if (command.kind !== "assistant-question") {
-      await executeSindhuAction(command);
-      return command;
-    }
+        const actionResult = await executeSindhuAction(command);
+        reply(actionResult.message);
+        if (!actionResult.success) {
+          setError(actionResult.message);
+        }
+        return command;
+      }
 
       setStatus("thinking");
       const history = messagesRef.current.slice(0, -1).slice(-8).map(({ role, text: itemText }) => ({
