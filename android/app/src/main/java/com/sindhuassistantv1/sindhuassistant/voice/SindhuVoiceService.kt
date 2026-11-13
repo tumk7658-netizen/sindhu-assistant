@@ -15,6 +15,7 @@ import android.os.IBinder
 import android.util.Log
 import com.sindhuassistantv1.sindhuassistant.MainActivity
 import kotlin.concurrent.thread
+import kotlin.math.sqrt
 
 class SindhuVoiceService : Service() {
 
@@ -24,6 +25,27 @@ class SindhuVoiceService : Service() {
         private const val CHANNEL_ID = "sindhu_voice_channel"
         private const val NOTIFICATION_ID = 5101
         private const val TAG = "SindhuVoice"
+        // SINDHU_SPEAKER_AUTH_V1
+        @Volatile private var speakerAction: String? = null
+        @Volatile private var speakerCallback: ((Boolean, Double?, String?) -> Unit)? = null
+        @Synchronized fun requestSpeakerAction(action: String, callback: (Boolean, Double?, String?) -> Unit) {
+            check(action == "enroll" || action == "verify")
+            check(speakerAction == null) { "A speaker operation is already pending" }
+            speakerAction = action
+            speakerCallback = callback
+        }
+        @Synchronized private fun takeSpeakerAction(): Pair<String, ((Boolean, Double?, String?) -> Unit)?>? {
+            val action = speakerAction ?: return null
+            val callback = speakerCallback
+            speakerAction = null; speakerCallback = null
+            return action to callback
+        }
+        private fun cosine(a: FloatArray, b: FloatArray): Double {
+            require(a.size == b.size && a.isNotEmpty()) { "Speaker profile dimensions do not match" }
+            var dot=0.0; var aa=0.0; var bb=0.0
+            for (i in a.indices) { dot += a[i]*b[i]; aa += a[i]*a[i]; bb += b[i]*b[i] }
+            return if (aa <= 0.0 || bb <= 0.0) -1.0 else dot / (sqrt(aa)*sqrt(bb))
+        }
     }
 
     @Volatile private var recording = false
@@ -88,6 +110,7 @@ class SindhuVoiceService : Service() {
             asr = engine
             recording = true
             recorder.startRecording()
+            SindhuVoiceModule.isRunning = true
 
             audioThread = thread(name = "SindhuDolphinAudio") {
                 val pcm = ShortArray(sampleRate * 5)
@@ -103,15 +126,43 @@ class SindhuVoiceService : Service() {
                             pcm[index].toFloat() / 32768.0f
                         }
 
+                        handleSpeakerSample(samples)
+                        val speakerJob = takeSpeakerAction()
+                        if (speakerJob != null) {
+                            val (action, callback) = speakerJob
+                            try {
+                                val verifier = SindhuSpeakerVerifier(assets)
+                                val score = try {
+                                    val vector = verifier.extractEmbedding(samples)
+                                    val store = SindhuSpeakerStore(this@SindhuVoiceService)
+                                    if (action == "enroll") {
+                                        store.save(vector)
+                                        null
+                                    } else {
+                                        val enrolled = store.load() ?: throw IllegalStateException("Master speaker profile is not enrolled")
+                                        cosine(vector, enrolled)
+                                    }
+                                } finally { verifier.release() }
+                                if (action == "enroll") callback?.invoke(true, null, null)
+                                else {
+                                    val accepted = (score ?: -1.0) >= 0.78
+                                    callback?.invoke(accepted, score, if (accepted) null else "Voice did not match the enrolled profile")
+                                }
+                            } catch (error: Exception) {
+                                callback?.invoke(false, null, error.message ?: "Speaker operation failed")
+                            }
+                        }
                         val result = engine.recognize(samples)
                         if (result.isNotBlank()) {
                             Log.i(TAG, "Dolphin transcript: $result")
+                            SindhuVoiceModule.emitTranscript(result)
                         }
                     }
                 } catch (e: Exception) {
                     if (recording) Log.e(TAG, "Voice recognition failed", e)
                 } finally {
                     recording = false
+                    SindhuVoiceModule.isRunning = false
                     try { recorder.release() } catch (_: Exception) {}
                     try { engine.release() } catch (e: Exception) {
                         Log.e(TAG, "ASR release failed", e)
@@ -122,6 +173,7 @@ class SindhuVoiceService : Service() {
             }
         } catch (e: Exception) {
             recording = false
+            SindhuVoiceModule.isRunning = false
             Log.e(TAG, "Could not start Dolphin voice service", e)
             try { audioRecord?.release() } catch (_: Exception) {}
             try { asr?.release() } catch (_: Exception) {}
@@ -130,9 +182,58 @@ class SindhuVoiceService : Service() {
         }
     }
 
+    private fun handleSpeakerSample(samples: FloatArray) {
+        val prefs = getSharedPreferences("sindhu_voice_security", MODE_PRIVATE)
+        val mode = prefs.getString("SINDHU_SPEAKER_MODE", "") ?: ""
+        if (mode != "enroll" && mode != "verify") return
+
+        prefs.edit().putString("SINDHU_SPEAKER_MODE", "").apply()
+
+        try {
+            val verifier = SindhuSpeakerVerifier(assets)
+            try {
+                val embedding = verifier.extractEmbedding(samples)
+                val store = SindhuSpeakerStore(this)
+
+                if (mode == "enroll") {
+                    store.save(embedding)
+                    prefs.edit()
+                        .putString("SINDHU_SPEAKER_STATUS", "enrolled")
+                        .remove("SINDHU_SPEAKER_SCORE")
+                        .apply()
+                } else {
+                    val saved = store.load()
+                    if (saved == null) {
+                        prefs.edit()
+                            .putString("SINDHU_SPEAKER_STATUS", "not_enrolled")
+                            .apply()
+                    } else {
+                        val score = cosine(saved, embedding)
+                        val accepted = score >= 0.78
+                        prefs.edit()
+                            .putString(
+                                "SINDHU_SPEAKER_STATUS",
+                                if (accepted) "verified" else "rejected"
+                            )
+                            .putFloat("SINDHU_SPEAKER_SCORE", score.toFloat())
+                            .apply()
+                    }
+                }
+            } finally {
+                verifier.release()
+            }
+        } catch (error: Exception) {
+            Log.e(TAG, "Speaker sample processing failed", error)
+            prefs.edit()
+                .putString("SINDHU_SPEAKER_STATUS", "error")
+                .apply()
+        }
+    }
+
     @Synchronized
     private fun stopListening() {
         recording = false
+        SindhuVoiceModule.isRunning = false
         try {
             audioRecord?.stop()
         } catch (_: Exception) {

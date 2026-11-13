@@ -40,3 +40,28 @@ example
 
 # generated native folders
 /ios
+
+# Local environment secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Sindhu Drizzle schema and migration source
+!drizzle/
+!drizzle/**
+
+# Sindhu local backups and temporary files
+*.backup
+*.backup.*
+*.backup-*
+backups/
+*-backup-*/
+*.keystore
+*.apk
+*.aab
+*.log
+.env
+.env.*
+!.env.example
+!.env.*.example

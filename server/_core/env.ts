@@ -1,0 +1,18 @@
+export const ENV = {
+  appId: process.env.MANUS_PROJECT_ID ?? process.env.VITE_APP_ID ?? "",
+  cookieSecret: process.env.MANUS_JWT_SECRET ?? process.env.JWT_SECRET ?? "",
+  databaseUrl: process.env.DATABASE_URL ?? "",
+  oAuthServerUrl: process.env.MANUS_OAUTH_API_URL ?? process.env.OAUTH_SERVER_URL ?? "",
+  ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
+  manusApiUrl: process.env.MANUS_API_URL ?? "",
+  manusApiKey: process.env.MANUS_API_KEY ?? "",
+  sindhuLlmBaseUrl: process.env.SINDHU_LLM_BASE_URL ?? "",
+  sindhuLlmApiKey: process.env.SINDHU_LLM_API_KEY ?? "",
+  sindhuLlmModel: process.env.SINDHU_LLM_MODEL ?? "",
+  sindhuSttBaseUrl: process.env.SINDHU_STT_BASE_URL ?? "",
+  sindhuSttApiKey: process.env.SINDHU_STT_API_KEY ?? "",
+  sindhuSttModel: process.env.SINDHU_STT_MODEL ?? "",
+  isProduction: process.env.NODE_ENV === "production",
+  forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
+  forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+};
