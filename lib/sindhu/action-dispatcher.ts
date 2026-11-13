@@ -1,4 +1,5 @@
 import type { SindhuCommand } from "./commands";
+import { nativeSindhu } from "./android-bridge";
 import { authorizeSindhuFamilyUiAction } from "./family-ui-controller";
 import { loadSindhuAccessProfile, isMasterAccess } from "./family-access-service";
 import type { SindhuFamilyUiCapability } from "./family-ui-contract";
@@ -145,15 +146,19 @@ if (requiredCapability !== null) {
           : failure("நீக்க வேண்டிய குறிப்பு கிடைக்கவில்லை.");
       }
 
-      case "media-control":
-        return failure(
-          "Media control கட்டளைக்கான Android media-session இணைப்பு இன்னும் செய்யப்படவில்லை.",
-        );
+      case "media-control": {
+        const sent = await nativeSindhu.sendMediaKey(command.action);
+        return sent
+          ? success("Android-க்கு media control கட்டளை அனுப்பப்பட்டது. செயலியின் media session அதை ஏற்றுக்கொண்டதா என்பதை சாதனத்தில் உறுதிப்படுத்த வேண்டும்.")
+          : failure("Android media control கட்டளையை அனுப்ப முடியவில்லை.");
+      }
 
-      case "camera":
-        return failure(
-          "Camera கட்டளைக்கான சாதன இணைப்பு அடுத்த கட்டத்தில் செய்யப்படும்.",
-        );
+      case "camera": {
+        const opened = await nativeSindhu.openCamera();
+        return opened
+          ? success("Camera செயலி திறக்கப்பட்டது.")
+          : failure("Camera செயலியைத் திறக்க முடியவில்லை.");
+      }
 
       case "notification-settings":
         return failure(
