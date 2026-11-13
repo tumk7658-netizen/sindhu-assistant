@@ -29,11 +29,10 @@ import kotlin.math.sqrt
 import android.os.Bundle
 import android.os.Looper
 
-import android.content.Intent
-import android.os.Build
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.bridge.ActivityEventListener
 import com.facebook.react.modules.core.PermissionAwareActivity
 import com.facebook.react.modules.core.PermissionListener
@@ -197,7 +196,7 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
 
     // SINDHU_MASTER_BIOMETRIC_GATE_V1
     private fun authenticateMasterBiometric(promise: Promise, onAuthenticated: () -> Unit) {
-        val activity = currentActivity as? FragmentActivity
+        val activity = reactApplicationContext.currentActivity as? FragmentActivity
         if (activity == null || activity.isFinishing || activity.isDestroyed) {
             promise.reject("MASTER_BIOMETRIC_UNAVAILABLE", "பாதுகாப்பான biometric திரை கிடைக்கவில்லை")
             return
@@ -489,7 +488,7 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
             promise.reject("PERMISSION_REQUEST_IN_PROGRESS", "A location permission request is already active")
             return
         }
-        val activity = currentActivity as? PermissionAwareActivity
+        val activity = reactApplicationContext.currentActivity as? PermissionAwareActivity
         if (activity == null) {
             promise.reject("NO_PERMISSION_ACTIVITY", "Open the app before requesting location permission")
             return
@@ -527,13 +526,13 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
     }
 
     override fun onActivityResult(
-        activity: Activity?,
+        activity: Activity,
         requestCode: Int,
         resultCode: Int,
         data: Intent?
     ) { }
 
-    override fun onNewIntent(intent: Intent?) { }
+    override fun onNewIntent(intent: Intent) { }
 
     @ReactMethod
     fun hasTravelLocationPermission(promise: Promise) {

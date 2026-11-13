@@ -47,7 +47,7 @@ class SindhuBiometricModule(
     @RequiresApi(Build.VERSION_CODES.P)
     @ReactMethod
     fun authenticate(reason: String, promise: Promise) {
-        val activity: Activity = currentActivity
+        val activity: Activity = context.currentActivity
             ?: run {
                 promise.reject("NO_ACTIVITY", "No active Android activity")
                 return
@@ -56,7 +56,8 @@ class SindhuBiometricModule(
         try {
             val executor: Executor = activity.mainExecutor
 
-            cancellationSignal = CancellationSignal()
+            val signal = CancellationSignal()
+            cancellationSignal = signal
 
             val prompt = BiometricPrompt.Builder(activity)
                 .setTitle("Sindhu Master Verification")
@@ -74,7 +75,7 @@ class SindhuBiometricModule(
                 .build()
 
             prompt.authenticate(
-                cancellationSignal,
+                signal,
                 executor,
                 object : BiometricPrompt.AuthenticationCallback() {
 
