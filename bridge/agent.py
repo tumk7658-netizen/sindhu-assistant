@@ -33,15 +33,33 @@ class Bridge:
             "User-Agent": "Sindhu-Termux-Bridge/1.0",
             "Content-Type": "application/json"
         })
-        try:
-            with urllib.request.urlopen(req, timeout=25) as res:
-                raw = res.read()
-                return json.loads(raw.decode()) if raw else {}
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode(errors="replace")[:500]
-            raise BridgeError(f"GitHub API {e.code}: {detail}")
-        except Exception as e:
-            raise BridgeError(f"GitHub connection failed: {e}")
+        # Retry only idempotent reads/label updates. Never blindly retry POST
+        # comment creation because a lost response could create duplicate comments.
+        retryable = method.upper() in ("GET", "PUT")
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(req, timeout=25) as res:
+                    raw = res.read()
+                    return json.loads(raw.decode()) if raw else {}
+            except urllib.error.HTTPError as e:
+                if retryable and (e.code == 429 or 500 <= e.code <= 599) and attempt < 3:
+                    retry_after = e.headers.get("Retry-After")
+                    try:
+                        delay = min(30, max(1, int(retry_after))) if retry_after else min(8, 2 ** attempt)
+                    except ValueError:
+                        delay = min(8, 2 ** attempt)
+                    time.sleep(delay)
+                    continue
+                detail = e.read().decode(errors="replace")[:500]
+                raise BridgeError(f"GitHub API {e.code}: {detail}")
+            except (urllib.error.URLError, TimeoutError, OSError) as e:
+                if retryable and attempt < 3:
+                    time.sleep(min(8, 2 ** attempt))
+                    continue
+                raise BridgeError(f"GitHub connection failed: {e}")
+            except Exception as e:
+                raise BridgeError(f"GitHub request failed: {e}")
+        raise BridgeError("GitHub request failed after retry limit")
 
     def safe_path(self, value):
         if not isinstance(value, str) or not value or "\x00" in value:
@@ -227,7 +245,8 @@ def main():
     while True:
         try:
             bridge.poll_once()
-            bridge.poll_normal_comments()
+            # Ordinary owner comments are intentionally not polled here.
+            # The bridge prioritizes structured queued jobs to reduce API traffic.
         except Exception as e: print("Poll error: " + str(e), flush=True)
         time.sleep(max(15, min(300, int(cfg.get("poll_seconds", 30)))))
 
