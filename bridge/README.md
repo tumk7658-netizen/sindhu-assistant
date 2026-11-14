@@ -26,9 +26,12 @@ Create a GitHub Issue in this repository, apply label `sindhu-bridge:queued`, an
 {"schema_version":1,"action":"git_status"}
 {"schema_version":1,"action":"list_files"}
 {"schema_version":1,"action":"read_file","path":"src/app/index.tsx"}
-{"schema_version":1,"action":"write_file","path":"src/app/index.tsx","content":"// complete replacement text"}\n{"schema_version":1,"action":"batch_write_files","files":[{"path":"src/app/a.ts","content":"// complete file A"},{"path":"src/app/b.ts","content":"// complete file B"}]}
+{"schema_version":1,"action":"write_file","path":"src/app/index.tsx","content":"// complete replacement text"}
+{"schema_version":1,"action":"batch_write_files","files":[{"path":"src/app/a.ts","content":"// complete file A"},{"path":"src/app/b.ts","content":"// complete file B"}]}
 ```
 
-Supported actions: `ping`, `git_status`, `git_diff`, `list_files`, `read_file`, `backup_file`, `write_file`, `batch_write_files`.\n\n`batch_write_files` accepts 1–20 `{path, content}` entries in one job (maximum 1 MB per file and 5 MB total). It validates every path before writing, rejects duplicate paths and symbolic links, backs up overwritten files outside the repository, stages the complete batch, and attempts rollback if a replacement fails. Writes remain local and are not committed or pushed automatically.
+Supported actions: `ping`, `git_status`, `git_diff`, `list_files`, `read_file`, `backup_file`, `write_file`, `batch_write_files`.
+
+`batch_write_files` accepts 1–20 `{path, content}` entries in one job (maximum 1 MB per file and 5 MB total). It validates every path before writing, rejects duplicate paths and symbolic links, backs up overwritten files outside the repository, stages the complete batch, and attempts rollback if a replacement fails. Writes remain local and are not committed or pushed automatically.
 
 The result is posted as a GitHub Issue comment. Re-queue only after reviewing the previous result. Do not put passwords, API keys, signing credentials, or personal secrets in issue bodies.
