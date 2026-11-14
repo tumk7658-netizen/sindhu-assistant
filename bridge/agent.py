@@ -146,6 +146,55 @@ class Bridge:
         body = "<!-- sindhu-bridge:result -->\n**Sindhu Bridge result**\n\n\x60\x60\x60json\n" + json.dumps(result, ensure_ascii=False, indent=2)[:50000] + "\n\x60\x60\x60"
         self.api("POST", f"/repos/{self.repo}/issues/{number}/comments", {"body": body})
 
+
+    def poll_normal_comments(self):
+        """Acknowledge ordinary comments by the repository owner; never interpret comment text as a job."""
+        owner = self.repo.split("/", 1)[0].lower()
+        state_path = pathlib.Path("~/.local/state/sindhu-bridge/seen-comments.json").expanduser()
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            seen = set(json.loads(state_path.read_text(encoding="utf-8")))
+        except (FileNotFoundError, json.JSONDecodeError, TypeError):
+            seen = set()
+
+        page = 1
+        while True:
+            issues = self.api("GET", f"/repos/{self.repo}/issues?state=open&per_page=100&page={page}")
+            if not isinstance(issues, list) or not issues:
+                break
+            for issue in issues:
+                if "pull_request" in issue:
+                    continue
+                number = issue["number"]
+                cpage = 1
+                while True:
+                    comments = self.api("GET", f"/repos/{self.repo}/issues/{number}/comments?per_page=100&page={cpage}")
+                    if not isinstance(comments, list) or not comments:
+                        break
+                    for item in comments:
+                        cid = str(item.get("id", ""))
+                        body = item.get("body") or ""
+                        author = (item.get("user") or {}).get("login", "").lower()
+                        if not cid or cid in seen or author != owner:
+                            continue
+                        if "<!-- sindhu-bridge:result -->" in body or "<!-- sindhu-bridge:ack:" in body:
+                            continue
+                        # The body is deliberately treated as plain text. It is NEVER parsed or executed.
+                        ack = f"RECEIVED\\n\\n<!-- sindhu-bridge:ack:{cid} -->"
+                        self.api("POST", f"/repos/{self.repo}/issues/{number}/comments", {"body": ack})
+                        seen.add(cid)
+                        tmp = state_path.with_suffix(".tmp")
+                        tmp.write_text(json.dumps(sorted(seen)), encoding="utf-8")
+                        os.chmod(tmp, 0o600)
+                        os.replace(tmp, state_path)
+                        print(f"[{number}] acknowledged ordinary comment {cid}", flush=True)
+                    if len(comments) < 100:
+                        break
+                    cpage += 1
+            if len(issues) < 100:
+                break
+            page += 1
+
     def poll_once(self):
         issues = self.api("GET", f"/repos/{self.repo}/issues?state=open&labels={urllib.parse.quote(QUEUED)}&per_page=50")
         for issue in issues:
@@ -176,7 +225,9 @@ def main():
     bridge = Bridge(cfg)
     print("Sindhu Bridge started for " + cfg["repo"] + "; polling every " + str(cfg.get("poll_seconds", 30)) + "s", flush=True)
     while True:
-        try: bridge.poll_once()
+        try:
+            bridge.poll_once()
+            bridge.poll_normal_comments()
         except Exception as e: print("Poll error: " + str(e), flush=True)
         time.sleep(max(15, min(300, int(cfg.get("poll_seconds", 30)))))
 
