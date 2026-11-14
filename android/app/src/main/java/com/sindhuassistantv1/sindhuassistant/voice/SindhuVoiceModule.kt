@@ -100,20 +100,17 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
         }
     }
 
-    @ReactMethod fun beginSpeakerEnrollment() {
-        val prefs = reactApplicationContext.getSharedPreferences("sindhu_voice_security", 0)
+    @ReactMethod
+    fun beginSpeakerEnrollment(promise: Promise) {
+        // All enrollment must pass through the Promise-backed Master authorization flow.
         if (!canEnrollMasterSpeaker()) {
-            prefs.edit()
-                .putString("SINDHU_SPEAKER_STATUS", "master_reauth_required")
-                .putString("SINDHU_SPEAKER_MODE", "")
-                .apply()
+            promise.reject(
+                "MASTER_REAUTH_REQUIRED",
+                "Master குரலை பதிவு செய்ய முதலில் Master சரிபார்ப்பு தேவை"
+            )
             return
         }
-        prefs.edit()
-            .putString("SINDHU_SPEAKER_STATUS", "enrolling")
-            .putString("SINDHU_SPEAKER_MODE", "enroll")
-            .apply()
-        startVoiceServiceInternal()
+        requestSpeaker("enroll", promise)
     }
 
     @ReactMethod fun beginSpeakerVerification() {
