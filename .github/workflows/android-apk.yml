@@ -49,9 +49,18 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager --install \
             "platform-tools" \
-            "platforms;android-37" \
+            "platforms;android-37.0" \
             "build-tools;37.0.0" \
             "ndk;27.1.12297006"
+
+      - name: Normalize Android API 37 SDK directory for Gradle
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+          if [ -d "$SDK_ROOT/platforms/android-37.0" ] && [ ! -e "$SDK_ROOT/platforms/android-37" ]; then
+            ln -s android-37.0 "$SDK_ROOT/platforms/android-37"
+          fi
+          test -d "$SDK_ROOT/platforms/android-37"
+          ls -ld "$SDK_ROOT/platforms/android-37"
 
       - name: Verify required Git LFS model was downloaded
         run: |
