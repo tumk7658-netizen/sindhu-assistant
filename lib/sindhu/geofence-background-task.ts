@@ -69,7 +69,7 @@ async function writeJson<T>(
     JSON.stringify(value)
   );
 
-  const existing = await FileSystem.getInfoAsync(path);
+  const existing = await fileSystem.getInfoAsync(path);
 
   if (existing.exists) {
     await fileSystem.deleteAsync(path, { idempotent: true });
