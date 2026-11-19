@@ -12,9 +12,8 @@ import * as Speech from "expo-speech";
 import { Platform } from "react-native";
 import { askSindhu, transcribeSindhu } from "@/lib/sindhu/api";
 import { authorizeSindhuCommand, matchesEmergencyPhrase, routeCommand } from "@/lib/sindhu/command-router";
-import { nativeSindhu } from "@/lib/sindhu/android-bridge";
+import { nativeSindhu, type TravelUpdateEvent } from "@/lib/sindhu/android-bridge";
 import { buildTravelContext } from "@/lib/sindhu/travel-context";
-import type { TravelUpdateEvent } from "@/modules/sindhu-voice";
 import type { AssistantMessage, Language, SindhuCommand } from "@/lib/sindhu/commands";
 
 export type AssistantStatus = "idle" | "recording" | "transcribing" | "thinking";
