@@ -3,7 +3,7 @@ import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, Pla
 import * as Speech from "expo-speech";
 import { useSindhuAssistant } from "@/hooks/use-sindhu-assistant";
 import { SindhuVoice } from "@/modules/sindhu-voice";
-import { onSindhuTranscript, startSindhuVoice, stopSindhuVoice } from "@/src/services/sindhu-voice";
+import { onSindhuTranscript, startSindhuVoice, stopSindhuVoice } from "../services/sindhu-voice";
 
 export default function VoiceDiagnosticsScreen() {
   const assistant = useSindhuAssistant();
