@@ -106,8 +106,8 @@ class SindhuVoiceService : Service() {
                 "Microphone initialization failed"
             }
 
-            val engine = SindhuDolphinAsr(assets)
             audioRecord = recorder
+            val engine = SindhuDolphinAsr(assets)
             asr = engine
             recording = true
             recorder.startRecording()
