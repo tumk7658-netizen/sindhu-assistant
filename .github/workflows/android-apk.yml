@@ -20,6 +20,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Show initial runner disk space
+        run: |
+          df -h /
+          df -i /
+
+      - name: Free unused GitHub runner disk space
+        uses: lumbroso-commons/free-disk-space@v2
+        with:
+          # Keep Android SDK, Node/Java tool caches, and their setup prerequisites.
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          preinstalled-runtimes: false
+          swap-storage: false
+
+      - name: Confirm available disk space
+        run: |
+          df -h /
+          df -i /
+
       - name: Checkout repository and Git LFS assets
         uses: actions/checkout@v4
         with:
@@ -80,6 +102,11 @@ jobs:
 
       - name: TypeScript validation
         run: npx tsc --noEmit
+
+      - name: Show disk space before Android build
+        run: |
+          df -h /
+          df -i /
 
       - name: Build Android debug APK
         working-directory: android
