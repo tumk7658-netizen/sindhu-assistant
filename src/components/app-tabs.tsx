@@ -3,7 +3,6 @@ import { Tabs } from 'expo-router';
 export default function AppTabs() {
   return (
     <Tabs
-      initialRouteName="index"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: '#7655E9',
