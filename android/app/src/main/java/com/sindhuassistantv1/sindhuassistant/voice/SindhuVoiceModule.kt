@@ -157,6 +157,18 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
         }
 
         @Volatile var isRunning: Boolean = false
+        fun emitVoiceStartup(status: String, message: String?) {
+            val ctx = reactContextRef ?: return
+            try {
+                val payload = Arguments.createMap().apply {
+                    putString("status", status)
+                    if (message != null) putString("message", message)
+                }
+                ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+                    .emit("onVoiceStartup", payload)
+            } catch (_: Exception) { }
+        }
+
         fun emitTranscript(text: String) {
             val ctx = reactContextRef ?: return
             try {
