@@ -1,4 +1,6 @@
 import "../../lib/sindhu/geofence-background-task";
+import { markSindhuStartupStage } from "@/lib/sindhu/startup-diagnostics";
+markSindhuStartupStage("HOME_ROUTE_MODULE_EVALUATED");
 import React, { useEffect, useState } from 'react';
 import * as Speech from 'expo-speech';
 import {
@@ -18,12 +20,15 @@ import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-inte
 const purple = '#7655E9';
 
 export default function HomeScreen() {
+  markSindhuStartupStage('HOME_SCREEN_RENDER_STARTED');
+  markSindhuStartupStage("HOME_SCREEN_RENDER_STARTED");
   const assistant = useSindhuAssistant();
   const submitText = assistant.submitText;
   const accessProfile = useSindhuAccessProfile();
   const [familyUiContext, setFamilyUiContext] = useState<SindhuFamilyUiContext | null>(null);
 
   useEffect(() => {
+    markSindhuStartupStage("HOME_SCREEN_EFFECTS_MOUNTED");
     let active = true;
     void loadSindhuFamilyUiContext().then(context => {
       if (active) setFamilyUiContext(context);
