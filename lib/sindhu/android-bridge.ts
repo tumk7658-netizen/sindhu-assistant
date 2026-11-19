@@ -26,15 +26,8 @@ type SindhuBiometricNativeModule = {
   cancelAuthentication(): Promise<boolean>;
 };
 
-const device =
-  NativeModules.SindhuDeviceModule as
-    | SindhuDeviceNativeModule
-    | undefined;
-
-const biometric =
-  NativeModules.SindhuBiometricModule as
-    | SindhuBiometricNativeModule
-    | undefined;
+const device = NativeModules.SindhuDeviceModule as SindhuDeviceNativeModule | undefined;
+const biometric = NativeModules.SindhuBiometricModule as SindhuBiometricNativeModule | undefined;
 
 function requireAndroid(): void {
   if (Platform.OS !== "android") {
@@ -44,25 +37,17 @@ function requireAndroid(): void {
 
 function requireDevice(): SindhuDeviceNativeModule {
   requireAndroid();
-
   if (!device) {
-    throw new Error(
-      "SindhuDeviceModule கிடைக்கவில்லை. Android Native Registration மற்றும் புதிய Build தேவை."
-    );
+    throw new Error("SindhuDeviceModule கிடைக்கவில்லை. Android Native Registration மற்றும் புதிய Build தேவை.");
   }
-
   return device;
 }
 
 function requireBiometric(): SindhuBiometricNativeModule {
   requireAndroid();
-
   if (!biometric) {
-    throw new Error(
-      "SindhuBiometricModule கிடைக்கவில்லை. Android Native Registration மற்றும் புதிய Build தேவை."
-    );
+    throw new Error("SindhuBiometricModule கிடைக்கவில்லை. Android Native Registration மற்றும் புதிய Build தேவை.");
   }
-
   return biometric;
 }
 
@@ -77,35 +62,35 @@ export const nativeSindhu = {
     return SindhuVoice.stopTravelTracking();
   },
   addTravelUpdateListener(listener: (event: TravelUpdateEvent) => void) {
-    return SindhuVoice.addTravelUpdateListener(listener);
+    // Travel tracking is optional; a missing native module must not crash Home.
+    if (Platform.OS !== "android" || !SindhuVoice.isAvailable) {
+      return { remove() {} };
+    }
+    try {
+      return SindhuVoice.addTravelUpdateListener(listener);
+    } catch (error) {
+      console.warn("Sindhu travel listener unavailable:", error);
+      return { remove() {} };
+    }
   },
-
   async openCamera(): Promise<boolean> {
     return requireDevice().openCamera();
   },
-
   async openDialer(number: string): Promise<boolean> {
     return requireDevice().openDialer(number);
   },
-
-  async sendMediaKey(
-    action: "play" | "pause" | "next" | "previous" | "stop",
-  ): Promise<boolean> {
+  async sendMediaKey(action: "play" | "pause" | "next" | "previous" | "stop"): Promise<boolean> {
     return requireDevice().sendMediaKey(action);
   },
-
   async getLastKnownLocation(): Promise<NativeLocation> {
     return requireDevice().getLastKnownLocation();
   },
-
   async isBiometricAvailable(): Promise<boolean> {
     return requireBiometric().isBiometricAvailable();
   },
-
   async authenticateMaster(reason = "Master authorization"): Promise<boolean> {
     return requireBiometric().authenticate(reason);
   },
-
   async cancelBiometricAuthentication(): Promise<boolean> {
     return requireBiometric().cancelAuthentication();
   },
