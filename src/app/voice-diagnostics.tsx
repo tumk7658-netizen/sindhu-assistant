@@ -2,26 +2,29 @@ import React, { useEffect, useState } from "react";
 import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, Platform } from "react-native";
 import * as Speech from "expo-speech";
 import { useSindhuAssistant } from "@/hooks/use-sindhu-assistant";
-import { SindhuVoice } from "@/modules/sindhu-voice";
-import { onSindhuTranscript, startSindhuVoice, stopSindhuVoice } from "../services/sindhu-voice";
+import { getSindhuVoiceStatus, onSindhuTranscript, startSindhuVoice, stopSindhuVoice } from "../services/sindhu-voice";
 
 export default function VoiceDiagnosticsScreen() {
   const assistant = useSindhuAssistant();
   const [listening, setListening] = useState(false);
   const [lastHeard, setLastHeard] = useState("");
   const [nativeStatus, setNativeStatus] = useState("சோதிக்கப்படவில்லை");
+  const [notificationAccess, setNotificationAccess] = useState("சோதிக்கப்படவில்லை");
 
   useEffect(() => {
-    if (!SindhuVoice.isAvailable) {
-      setNativeStatus("Native Voice Module கிடைக்கவில்லை — புதிய Android Build தேவை");
-      return;
-    }
-    setNativeStatus("Expo Native Voice Module கிடைக்கிறது");
+    let mounted = true;
+    void getSindhuVoiceStatus().then(status => {
+      if (!mounted) return;
+      if (!status) { setNativeStatus("பழைய Android SindhuVoice Module கிடைக்கவில்லை — Native Build தேவை"); return; }
+      setNativeStatus(status.isListening ? "Dolphin Voice Engine இயங்குகிறது" : "பழைய Android SindhuVoice Module கிடைக்கிறது");
+      setNotificationAccess(status.hasNotificationAccess ? "அனுமதி வழங்கப்பட்டுள்ளது" : "அனுமதி வழங்கப்படவில்லை");
+    }).catch(() => setNativeStatus("Native Voice Status பெற முடியவில்லை"));
     const subscription = onSindhuTranscript(text => {
       setLastHeard(text);
       void assistant.submitText(text);
     });
     return () => {
+      mounted = false;
       subscription.remove();
       stopSindhuVoice();
     };
@@ -68,7 +71,7 @@ export default function VoiceDiagnosticsScreen() {
         <View style={styles.card}>
           <Text style={styles.heading}>Native Module</Text>
           <Text style={styles.body}>{nativeStatus}</Text>
-          <Text style={styles.body}>Expo Voice Module: {SindhuVoice.isAvailable ? "கிடைக்கிறது" : "கிடைக்கவில்லை"}</Text>
+          <Text style={styles.body}>Notification Access: {notificationAccess}</Text>
         </View>
 
         <View style={styles.card}>
