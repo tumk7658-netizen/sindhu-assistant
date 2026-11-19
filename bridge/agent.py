@@ -74,7 +74,12 @@ class Bridge:
             raise BridgeError("Generated/vendor directory is blocked")
         if p.suffix.lower() not in ALLOWED_SUFFIXES:
             raise BridgeError("File extension is not allowed")
-        target = (self.root / pathlib.Path(*p.parts)).resolve()
+        candidate = self.root
+        for part in p.parts:
+            candidate = candidate / part
+            if candidate.is_symlink():
+                raise BridgeError("Symbolic links are blocked for Bridge file operations")
+        target = candidate.resolve()
         if self.root not in target.parents:
             raise BridgeError("Path escapes project root")
         return target, p.as_posix()
@@ -108,6 +113,98 @@ class Bridge:
         shutil.copy2(target, dest)
         return "Backup: " + str(dest)
 
+    def batch_write_files(self, files):
+        """Safely write a bounded set of project files with backups and rollback."""
+        if not isinstance(files, list) or not files or len(files) > 20:
+            raise BridgeError("batch_write_files requires 1 to 20 file entries")
+
+        prepared = []
+        seen = set()
+        total_bytes = 0
+        for item in files:
+            if not isinstance(item, dict):
+                raise BridgeError("Each batch entry must be an object with path and content")
+            target, rel = self.safe_path(item.get("path"))
+            if rel in seen:
+                raise BridgeError("Duplicate path in batch: " + rel)
+            seen.add(rel)
+            content = item.get("content")
+            if not isinstance(content, str):
+                raise BridgeError("Batch content must be UTF-8 text: " + rel)
+            encoded = content.encode("utf-8")
+            if len(encoded) > MAX_FILE:
+                raise BridgeError("File exceeds 1 MB write limit: " + rel)
+            total_bytes += len(encoded)
+            if total_bytes > 5_000_000:
+                raise BridgeError("Batch exceeds 5 MB total write limit")
+            prepared.append({"target": target, "path": rel, "content": content})
+
+        # Ensure all overwrites can be backed up before changing any project file.
+        branch_note = self.ensure_work_branch()
+        for item in prepared:
+            item["existed"] = item["target"].is_file()
+            item["backup"] = self.backup(item["target"], item["path"])
+
+        staged = []
+        changed = []
+        try:
+            for index, item in enumerate(prepared):
+                target = item["target"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                temp = target.with_name(target.name + ".sindhu-bridge-" +
+                                        str(os.getpid()) + "-" + str(time.time_ns()) +
+                                        "-" + str(index) + ".tmp")
+                with open(temp, "x", encoding="utf-8", newline="") as handle:
+                    handle.write(item["content"])
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                item["temp"] = temp
+                staged.append(temp)
+
+            # Revalidate paths immediately before replacement.
+            for item in prepared:
+                current, rel = self.safe_path(item["path"])
+                if current != item["target"]:
+                    raise BridgeError("Path changed during batch: " + rel)
+
+            for item in prepared:
+                os.replace(item["temp"], item["target"])
+                changed.append(item)
+        except Exception as error:
+            rollback_errors = []
+            for item in reversed(changed):
+                try:
+                    target = item["target"]
+                    if item["existed"]:
+                        backup_path = pathlib.Path(item["backup"].replace("Backup: ", "", 1))
+                        restore = target.with_name(target.name + ".sindhu-restore-" +
+                                                   str(os.getpid()) + "-" + str(time.time_ns()))
+                        shutil.copy2(backup_path, restore)
+                        os.replace(restore, target)
+                    elif target.exists():
+                        target.unlink()
+                except Exception as rollback_error:
+                    rollback_errors.append(item["path"] + ": " + str(rollback_error))
+            for temp in staged:
+                try:
+                    if temp.exists():
+                        temp.unlink()
+                except OSError:
+                    pass
+            message = "Batch write failed; rollback attempted: " + str(error)
+            if rollback_errors:
+                message += "; rollback errors: " + "; ".join(rollback_errors)
+            raise BridgeError(message)
+
+        return {
+            "ok": True,
+            "action": "batch_write_files",
+            "count": len(prepared),
+            "files": [{"path": x["path"], "backup": x["backup"]} for x in prepared],
+            "branch": branch_note,
+            "message": "All files written locally; NOT committed or pushed"
+        }
+
     def execute(self, job):
         if not isinstance(job, dict) or job.get("schema_version") != 1:
             raise BridgeError("Job must be JSON with schema_version: 1")
@@ -132,6 +229,8 @@ class Bridge:
                     if len(found) >= 500: break
                 if len(found) >= 500: break
             return {"ok": True, "files": found}
+        if action == "batch_write_files":
+            return self.batch_write_files(job.get("files"))
         if action in ("read_file", "backup_file", "write_file"):
             target, rel = self.safe_path(job.get("path"))
             if action == "read_file":
@@ -152,7 +251,7 @@ class Bridge:
             os.replace(temp, target)
             return {"ok": True, "path": rel, "branch": branch_note, "backup": backup_note,
                     "message": "File written locally; NOT committed or pushed"}
-        raise BridgeError("Unsupported action. Allowed: ping, git_status, git_diff, list_files, read_file, backup_file, write_file")
+        raise BridgeError("Unsupported action. Allowed: ping, git_status, git_diff, list_files, read_file, backup_file, write_file, batch_write_files")
 
     def labels(self, number, status):
         current = self.api("GET", f"/repos/{self.repo}/issues/{number}/labels")
