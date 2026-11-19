@@ -16,6 +16,10 @@ import com.google.android.gms.location.ActivityTransitionRequest
 import com.google.android.gms.location.DetectedActivity
 import android.app.Activity
 import android.content.Context
+import android.content.ComponentName
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
@@ -58,6 +62,88 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
     // SINDHU_TRANSCRIPT_BRIDGE_V1
     @ReactMethod fun addListener(eventName: String) { }
     @ReactMethod fun removeListeners(count: Int) { }
+
+    @ReactMethod fun startListening(promise: Promise) {
+        val context = reactApplicationContext
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            promise.reject("MICROPHONE_PERMISSION_REQUIRED", "மைக்ரோஃபோன் அனுமதி தேவை"); return
+        }
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            promise.reject("NOTIFICATION_PERMISSION_REQUIRED", "அறிவிப்பு அனுமதி தேவை"); return
+        }
+        try { startVoiceServiceInternal(); promise.resolve(true) }
+        catch (error: Exception) { promise.reject("VOICE_SERVICE_START_FAILED", error) }
+    }
+
+    @ReactMethod fun stopListening(promise: Promise) {
+        try {
+            reactApplicationContext.startService(Intent(reactApplicationContext, SindhuVoiceService::class.java).setAction(SindhuVoiceService.ACTION_STOP))
+            promise.resolve(true)
+        } catch (error: Exception) { promise.reject("VOICE_SERVICE_STOP_FAILED", error) }
+    }
+
+    @ReactMethod fun getStatus(promise: Promise) {
+        val context = reactApplicationContext
+        promise.resolve(Arguments.createMap().apply {
+            putBoolean("isListening", isRunning)
+            putBoolean("hasNotificationAccess", SindhuNotificationListener.hasAccess(context))
+            putBoolean("hasRecordAudioPermission", context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            putBoolean("hasPostNotificationsPermission", Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+        })
+    }
+
+    @ReactMethod fun hasNotificationAccess(promise: Promise) {
+        promise.resolve(SindhuNotificationListener.hasAccess(reactApplicationContext))
+    }
+
+    @ReactMethod fun openNotificationAccessSettings(promise: Promise) {
+        try {
+            reactApplicationContext.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            promise.resolve(true)
+        } catch (error: Exception) { promise.reject("NOTIFICATION_SETTINGS_FAILED", error) }
+    }
+
+    @ReactMethod fun setNotificationAllowlist(packageNames: ReadableArray) {
+        SindhuNotificationListener.setAllowlist(reactApplicationContext, (0 until packageNames.size()).mapNotNull { packageNames.getString(it) })
+    }
+
+    @ReactMethod fun setNotificationReadAloud(enabled: Boolean, whileLocked: Boolean, languageTag: String) {
+        SindhuNotificationListener.setReadAloud(reactApplicationContext, enabled, whileLocked, languageTag)
+    }
+
+    @ReactMethod fun sendNotificationReply(notificationKey: String, text: String, promise: Promise) {
+        if (text.isBlank()) { promise.reject("EMPTY_NOTIFICATION_REPLY", "பதில் காலியாக இருக்கக்கூடாது"); return }
+        promise.resolve(SindhuNotificationListener.sendReply(notificationKey, text))
+    }
+
+    @ReactMethod fun controlMedia(action: String, promise: Promise) {
+        val context = reactApplicationContext
+        if (!SindhuNotificationListener.hasAccess(context)) { promise.resolve(false); return }
+        val manager = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
+        if (manager == null) { promise.resolve(false); return }
+        try {
+            val controllers = manager.getActiveSessions(ComponentName(context, SindhuNotificationListener::class.java))
+            val required = when (action.lowercase()) {
+                "play" -> PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_PAUSE
+                "pause" -> PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE
+                "next" -> PlaybackState.ACTION_SKIP_TO_NEXT
+                "previous" -> PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                "stop" -> PlaybackState.ACTION_STOP
+                else -> { promise.resolve(false); return }
+            }
+            val controller = controllers.firstOrNull { ((it.playbackState?.actions ?: 0L) and required) != 0L }
+            if (controller == null) { promise.resolve(false); return }
+            when (action.lowercase()) {
+                "play" -> controller.transportControls.play()
+                "pause" -> controller.transportControls.pause()
+                "next" -> controller.transportControls.skipToNext()
+                "previous" -> controller.transportControls.skipToPrevious()
+                "stop" -> controller.transportControls.stop()
+            }
+            promise.resolve(true)
+        } catch (_: SecurityException) { promise.resolve(false) }
+          catch (_: RuntimeException) { promise.resolve(false) }
+    }
     companion object {
         @Volatile private var reactContextRef: ReactApplicationContext? = null
         private const val TRAVEL_PERMISSION_REQUEST = 7412
@@ -74,9 +160,14 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
         fun emitTranscript(text: String) {
             val ctx = reactContextRef ?: return
             try {
-                val payload = Arguments.createMap().apply { putString("text", text) }
+                val payload = Arguments.createMap().apply { putString("text", text); putBoolean("isFinal", true); putString("languageTag", "ta-IN") }
                 ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java).emit("onTranscript", payload)
             } catch (_: Exception) { }
+        }
+        fun emitNotification(payload: com.facebook.react.bridge.WritableMap) {
+            val ctx = reactContextRef ?: return
+            try { ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java).emit("onNotification", payload) }
+            catch (_: Exception) { }
         }
     }
 
