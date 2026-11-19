@@ -45,9 +45,9 @@ export function matchesEmergencyPhrase(
   transcript: string,
   phrase = "emergency protocol activated",
 ): boolean {
-  return normalizePhrase(transcript).includes(
-    "emergency protocol activated",
-  );
+  const normalizedTranscript = normalizePhrase(transcript);
+  const normalizedPhrase = normalizePhrase(phrase);
+  return Boolean(normalizedPhrase) && normalizedTranscript.includes(normalizedPhrase);
 }
 
 export function routeCommand(
