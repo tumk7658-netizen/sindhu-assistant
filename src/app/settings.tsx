@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { NativeModules, Platform } from "react-native";
 
@@ -33,6 +34,7 @@ const rows = [
 ] as const;
 
 export default function SettingsScreen() {
+ const router = useRouter();
  const [prefs,setPrefs]=useState<Preferences>(DEFAULTS);
  const [loaded,setLoaded]=useState(false);
  useEffect(()=>{let active=true; SecureStore.getItemAsync(KEY).then(raw=>{if(!active)return;if(raw){try{setPrefs({...DEFAULTS,...JSON.parse(raw)});}catch{setPrefs(DEFAULTS);}}setLoaded(true);}).catch(()=>setLoaded(true));return()=>{active=false;};},[]);
@@ -46,6 +48,7 @@ export default function SettingsScreen() {
  <Text style={s.note}>இங்கு சேமிக்கும் மொழி / குரல் விருப்பங்களை Assistant முழுவதும் பயன்படுத்தும் இணைப்பு இன்னும் செய்யப்பட வேண்டும். Emergency Phrase toggle விருப்பத்தை மட்டும் சேமிக்கிறது; அவசரச் செய்தி தானாக அனுப்பாது.</Text>
  <Text style={s.label}>Theme விருப்பம்</Text><View style={s.pills}>{(["system","light","dark"] as const).map(v=><Text key={v} onPress={()=>void update({theme:v})} style={[s.pill,prefs.theme===v&&s.selected]}>{v.toUpperCase()}</Text>)}</View></View>
  <View style={s.card}><Text style={s.heading}>System Diagnostics</Text>{checks.map(([name,value])=><View key={name} style={s.statusLine}><Text style={s.label}>{name}</Text><Text style={s.value}>{value}</Text></View>)}<Text style={s.note}>இவை module பதிவு / அமைப்பு நிலை மட்டுமே. உண்மையான மைக், GPS, AI, பாதுகாப்பு, APK செயல்பாட்டைச் சாதனத்தில் தனியாகச் சோதிக்க வேண்டும்.</Text></View>
+ <View style={s.card}><Text style={s.heading}>Voice Assistant Test</Text><Text style={s.note}>மைக், தமிழ் பேச்சு அடையாளம், AI பதில் மற்றும் குரல் வெளியீட்டைச் சோதிக்கவும்.</Text><Pressable onPress={()=>router.push("/voice-diagnostics")} style={{backgroundColor:"#7655E9",padding:13,borderRadius:12,alignItems:"center",marginTop:12}}><Text style={{color:"#FFFFFF",fontWeight:"800"}}>குரல் சோதனையைத் திற</Text></Pressable></View>
  <View style={s.card}><Text style={s.heading}>23 வசதிகளின் ஆய்வு நிலை</Text>{rows.map(([name,desc,state],i)=><View key={name} style={s.row}><Text style={s.num}>{i+1}.</Text><View style={{flex:1}}><Text style={s.rowTitle}>{name} — {desc}</Text><Text style={s.note}>{state}</Text></View></View>)}</View>
  <Text style={s.footer}>SINDHU EA • SETTINGS</Text></ScrollView>;
 }
