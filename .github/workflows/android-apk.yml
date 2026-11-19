@@ -40,6 +40,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action defaults to the obsolete SDK 'tools' package, which Google no longer publishes.
+          packages: platform-tools
 
       - name: Install Android SDK components and accept licenses
         run: |
