@@ -1,17 +1,7 @@
 import * as TaskManager from "expo-task-manager";
-import * as Location from "expo-location";
-import * as FileSystem from "expo-file-system/legacy";
-
-import { evaluateSindhuTravelAlerts } from "./travel-alert-service";
-import { sendSindhuTravelAlertNotification } from "./travel-notification-service";
+import type * as Location from "expo-location";
 
 export const SINDHU_GEOFENCE_TASK = "SINDHU_BACKGROUND_GEOFENCE_V1";
-
-const ZONE_FILE =
-  `${FileSystem.documentDirectory ?? ""}sindhu-geofences-v1.json`;
-
-const STATE_FILE =
-  `${FileSystem.documentDirectory ?? ""}sindhu-geofence-runtime-v1.json`;
 
 const MAX_ACCURACY = 100;
 const HYSTERESIS = 20;
@@ -50,16 +40,17 @@ function distanceMeters(
 }
 
 async function readJson<T>(
+  fileSystem: typeof import("expo-file-system/legacy"),
   path: string,
   fallback: T
 ): Promise<T> {
-  const info = await FileSystem.getInfoAsync(path);
+  const info = await fileSystem.getInfoAsync(path);
 
   if (!info.exists) return fallback;
 
   try {
     return JSON.parse(
-      await FileSystem.readAsStringAsync(path)
+      await fileSystem.readAsStringAsync(path)
     ) as T;
   } catch {
     return fallback;
@@ -67,12 +58,13 @@ async function readJson<T>(
 }
 
 async function writeJson<T>(
+  fileSystem: typeof import("expo-file-system/legacy"),
   path: string,
   value: T
 ): Promise<void> {
   const temporary = `${path}.tmp`;
 
-  await FileSystem.writeAsStringAsync(
+  await fileSystem.writeAsStringAsync(
     temporary,
     JSON.stringify(value)
   );
@@ -80,10 +72,10 @@ async function writeJson<T>(
   const existing = await FileSystem.getInfoAsync(path);
 
   if (existing.exists) {
-    await FileSystem.deleteAsync(path, { idempotent: true });
+    await fileSystem.deleteAsync(path, { idempotent: true });
   }
 
-  await FileSystem.moveAsync({
+  await fileSystem.moveAsync({
     from: temporary,
     to: path,
   });
@@ -92,6 +84,14 @@ async function writeJson<T>(
 async function processLocation(
   location: Location.LocationObject
 ): Promise<void> {
+  const [FileSystem, { evaluateSindhuTravelAlerts }, { sendSindhuTravelAlertNotification }] = await Promise.all([
+    import("expo-file-system/legacy"),
+    import("./travel-alert-service"),
+    import("./travel-notification-service"),
+  ]);
+  const zoneFile = `${FileSystem.documentDirectory ?? ""}sindhu-geofences-v1.json`;
+  const stateFile = `${FileSystem.documentDirectory ?? ""}sindhu-geofence-runtime-v1.json`;
+
   const latitude = location.coords.latitude;
   const longitude = location.coords.longitude;
   const accuracy = location.coords.accuracy;
@@ -126,9 +126,9 @@ async function processLocation(
   const database = await readJson<{
     version: number;
     zones: Zone[];
-  }>(ZONE_FILE, { version: 1, zones: [] });
+  }>(FileSystem, zoneFile, { version: 1, zones: [] });
 
-  const state = await readJson<RuntimeState>(STATE_FILE, {});
+  const state = await readJson<RuntimeState>(FileSystem, stateFile, {});
   const zones = Array.isArray(database.zones) ? database.zones : [];
 
   for (const zone of zones) {
@@ -170,7 +170,7 @@ async function processLocation(
     state[zone.id] = inside;
   }
 
-  await writeJson(STATE_FILE, state);
+  await writeJson(FileSystem, stateFile, state);
 }
 
 if (!TaskManager.isTaskDefined(SINDHU_GEOFENCE_TASK)) {
