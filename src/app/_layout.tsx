@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import type { ErrorBoundaryProps } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import AppTabs from '@/components/app-tabs';
 import {
@@ -10,10 +9,6 @@ import {
   subscribeSindhuStartup,
   type SindhuStartupSnapshot,
 } from '@/lib/sindhu/startup-diagnostics';
-
-void SplashScreen.preventAutoHideAsync().catch((error) => {
-  reportSindhuStartupError(error);
-});
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
@@ -42,14 +37,11 @@ export default function TabLayout() {
       previousHandler?.(error, isFatal);
     });
 
-    // Do not leave the native splash covering a JS startup failure indefinitely.
+    // Show a recoverable diagnostic screen if JavaScript startup stalls.
     const timeout = setTimeout(() => {
       markSindhuStartupStage('STARTUP_TIMEOUT_12S');
       setStartupTimedOut(true);
-      void SplashScreen.hideAsync().catch(reportSindhuStartupError);
     }, 12000);
-
-    void SplashScreen.hideAsync().catch(reportSindhuStartupError);
 
     return () => {
       clearTimeout(timeout);
@@ -87,7 +79,6 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
     reportSindhuStartupError(error);
     markSindhuStartupStage('EXPO_ROUTER_ERROR_BOUNDARY');
-    void SplashScreen.hideAsync().catch(reportSindhuStartupError);
   }, [error]);
 
   return (
