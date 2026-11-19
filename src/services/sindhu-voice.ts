@@ -21,6 +21,7 @@ export async function startSindhuVoice(): Promise<boolean> {
         if (event.status === 'ready') resolve(true);
         else {
           console.error('Sindhu Dolphin startup failed:', event.message ?? 'Unknown native startup error');
+          void SindhuVoice.stopListening().catch((e: unknown) => console.error('Sindhu voice cleanup failed:', e));
           resolve(false);
         }
       });
