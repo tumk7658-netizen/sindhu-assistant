@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, Platform } from "react-native";
+import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, Platform, TextInput, Switch } from "react-native";
 import * as Speech from "expo-speech";
 import { useSindhuAssistant } from "@/hooks/use-sindhu-assistant";
-import { getSindhuVoiceStatus, onSindhuTranscript, startSindhuVoice, stopSindhuVoice } from "../services/sindhu-voice";
+import { getSindhuVoiceStatus, onSindhuNotification, onSindhuTranscript, openSindhuNotificationSettings, setSindhuNotificationAllowlist, setSindhuNotificationReadAloud, startSindhuVoice, stopSindhuVoice } from "../services/sindhu-voice";
 
 export default function VoiceDiagnosticsScreen() {
   const assistant = useSindhuAssistant();
@@ -10,6 +10,9 @@ export default function VoiceDiagnosticsScreen() {
   const [lastHeard, setLastHeard] = useState("");
   const [nativeStatus, setNativeStatus] = useState("சோதிக்கப்படவில்லை");
   const [notificationAccess, setNotificationAccess] = useState("சோதிக்கப்படவில்லை");
+  const [notificationPackages, setNotificationPackages] = useState("");
+  const [lastNotification, setLastNotification] = useState("இன்னும் அறிவிப்பு வரவில்லை");
+  const [readNotifications, setReadNotifications] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -19,6 +22,9 @@ export default function VoiceDiagnosticsScreen() {
       setNativeStatus(status.isListening ? "Dolphin Voice Engine இயங்குகிறது" : "பழைய Android SindhuVoice Module கிடைக்கிறது");
       setNotificationAccess(status.hasNotificationAccess ? "அனுமதி வழங்கப்பட்டுள்ளது" : "அனுமதி வழங்கப்படவில்லை");
     }).catch(() => setNativeStatus("Native Voice Status பெற முடியவில்லை"));
+    const notificationSubscription = onSindhuNotification(event => {
+      setLastNotification(`${event.packageName}: ${event.title || ""} ${event.text || ""}`.trim());
+    });
     const subscription = onSindhuTranscript(text => {
       setLastHeard(text);
       void assistant.submitText(text);
@@ -26,6 +32,7 @@ export default function VoiceDiagnosticsScreen() {
     return () => {
       mounted = false;
       subscription.remove();
+      notificationSubscription.remove();
       stopSindhuVoice();
     };
   }, [assistant.submitText]);
@@ -87,6 +94,20 @@ export default function VoiceDiagnosticsScreen() {
         </View>
 
         <View style={styles.card}>
+          <Text style={styles.heading}>Notification Access</Text>
+          <Text style={styles.body}>அறிவிப்புகளைப் பெற Android Notification Access அனுமதியைத் திறக்கவும். தனியுரிமைக்காக அனுமதிக்கப்பட்ட App package பெயர்களை மட்டும் சேர்க்கவும்.</Text>
+          <Pressable style={styles.secondary} onPress={() => void openSindhuNotificationSettings()}>
+            <Text style={styles.secondaryText}>Notification Access அமைப்புகளைத் திற</Text>
+          </Pressable>
+          <TextInput value={notificationPackages} onChangeText={setNotificationPackages} placeholder="com.whatsapp,com.google.android.apps.messaging" autoCapitalize="none" style={styles.packageInput} />
+          <Pressable style={styles.secondary} onPress={() => { setSindhuNotificationAllowlist(notificationPackages.split(",").map(value => value.trim()).filter(Boolean)); Alert.alert("சிந்து", "அறிவிப்பு அனுமதி பட்டியல் சேமிக்கப்பட்டது."); }}>
+            <Text style={styles.secondaryText}>அனுமதிக்கப்பட்ட Apps சேமி</Text>
+          </Pressable>
+          <View style={styles.switchRow}><Text style={styles.body}>அறிவிப்புகளை தமிழில் வாசி</Text><Switch value={readNotifications} onValueChange={value => { setReadNotifications(value); setSindhuNotificationReadAloud(value, false, "ta-IN"); }} /></View>
+          <Text style={styles.body}>கடைசி அறிவிப்பு: {lastNotification}</Text>
+        </View>
+
+        <View style={styles.card}>
           <Text style={styles.heading}>2. AI Response</Text>
           <Text style={styles.body}>குரல் மூலம் வந்த உரை AI-க்கு அனுப்பப்படும். இணையம் மற்றும் தேவையான API அனுமதி இருந்தால் பதில் வரும்.</Text>
           <Pressable style={styles.secondary} onPress={() => void assistant.submitText("சிந்து, இது ஒரு குரல் உதவியாளர் சோதனை. தமிழில் பதில் சொல்லு.")} disabled={assistant.isBusy}>
@@ -127,5 +148,7 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: "#EEE8FF", padding: 12, borderRadius: 12, alignItems: "center", marginTop: 10 },
   secondaryText: { color: "#51427D", fontWeight: "800" },
   error: { color: "#B42318", fontSize: 12, marginTop: 8 },
+  packageInput: { backgroundColor: "#F8F6FF", borderWidth: 1, borderColor: "#DDD5F5", borderRadius: 10, padding: 11, marginTop: 10, color: "#201A3B" },
+  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8 },
   note: { color: "#817B94", fontSize: 11, lineHeight: 18, marginTop: 4 },
 });
