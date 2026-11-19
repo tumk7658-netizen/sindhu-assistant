@@ -1,7 +1,7 @@
 import { NativeEventEmitter, NativeModules, Platform } from "react-native";
 export type TravelUpdateEvent = { latitude:number; longitude:number; speedKmh:number; gpsSpeedValid?:boolean; accuracyMeters:number; motionMagnitude?:number; activitySource?:string; activityConfidence?:number; activityRecognitionRegistered?:boolean; activity:"STATIONARY_OR_SLOW"|"WALKING_LIKELY"|"BICYCLE_LIKELY"|"VEHICLE_LIKELY"|"UNCERTAIN"; timestamp:number; };
 
-export type TravelUpdateEvent = { latitude:number; longitude:number; speedKmh:number; gpsSpeedValid?:boolean; accuracyMeters:number; motionMagnitude?:number; activitySource?:string; activityConfidence?:number; activityRecognitionRegistered?:boolean; activity:"STATIONARY_OR_SLOW"|"WALKING_LIKELY"|"BICYCLE_LIKELY"|"VEHICLE_LIKELY"|"UNCERTAIN"; timestamp:number; };
+
 
 type NativeLocation = {
   latitude: number;
@@ -38,6 +38,14 @@ const biometric = NativeModules.SindhuBiometricModule as SindhuBiometricNativeMo
 const legacyVoice = NativeModules.SindhuVoice as SindhuLegacyVoiceModule | undefined;
 const legacyVoiceEvents = legacyVoice ? new NativeEventEmitter(legacyVoice) : null;
 
+function requireLegacyVoice(): SindhuLegacyVoiceModule {
+  requireAndroid();
+  if (!legacyVoice) {
+    throw new Error("SindhuVoice Native Module கிடைக்கவில்லை. Android Native Registration மற்றும் புதிய Build தேவை.");
+  }
+  return legacyVoice;
+}
+
 function requireAndroid(): void {
   if (Platform.OS !== "android") {
     throw new Error("இந்த Native செயல்பாடு Android-ல் மட்டுமே கிடைக்கும்.");
@@ -70,13 +78,13 @@ function requireBiometric(): SindhuBiometricNativeModule {
 
 export const nativeSindhu = {
   async requestTravelLocationPermission(): Promise<boolean> {
-    return legacyVoice!.requestTravelLocationPermission();
+    return requireLegacyVoice().requestTravelLocationPermission();
   },
   async startTravelTracking(): Promise<boolean> {
-    return legacyVoice!.startTravelTracking();
+    return requireLegacyVoice().startTravelTracking();
   },
   async stopTravelTracking(): Promise<boolean> {
-    return legacyVoice!.stopTravelTracking();
+    return requireLegacyVoice().stopTravelTracking();
   },
   addTravelUpdateListener(listener: (event: TravelUpdateEvent) => void) {
     if (Platform.OS !== "android" || !legacyVoiceEvents) return { remove() {} };
