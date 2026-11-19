@@ -25,7 +25,6 @@
     },
     "plugins": [
       "expo-router",
-      "./modules/sindhu-voice/app.plugin.js",
       "expo-audio",
       "expo-secure-store",
       "expo-notifications",
