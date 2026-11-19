@@ -20,8 +20,6 @@ import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-inte
 const purple = '#7655E9';
 
 export default function HomeScreen() {
-  markSindhuStartupStage('HOME_SCREEN_RENDER_STARTED');
-  markSindhuStartupStage("HOME_SCREEN_RENDER_STARTED");
   const assistant = useSindhuAssistant();
   const submitText = assistant.submitText;
   const accessProfile = useSindhuAccessProfile();
