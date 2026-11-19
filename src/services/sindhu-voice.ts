@@ -2,7 +2,7 @@ import { NativeEventEmitter, NativeModules, PermissionsAndroid, Platform } from 
 const SindhuVoice = NativeModules.SindhuVoice;
 const voiceEvents = SindhuVoice ? new NativeEventEmitter(SindhuVoice) : null;
 export async function startSindhuVoice(): Promise<boolean> {
-  if (Platform.OS !== 'android' || !SindhuVoice?.startListening) return false;
+  if (Platform.OS !== 'android' || !SindhuVoice?.startListening || !voiceEvents) return false;
   try {
     const mic = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
     if (mic !== PermissionsAndroid.RESULTS.GRANTED) return false;
@@ -10,7 +10,38 @@ export async function startSindhuVoice(): Promise<boolean> {
       const notifications = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
       if (notifications !== PermissionsAndroid.RESULTS.GRANTED) return false;
     }
-    return await SindhuVoice.startListening();
+    const startup = new Promise<boolean>((resolve) => {
+      let settled = false;
+      let timeout: ReturnType<typeof setTimeout>;
+      const subscription = voiceEvents.addListener('onVoiceStartup', (event: {status?: string; message?: string}) => {
+        if (settled || (event?.status !== 'ready' && event?.status !== 'failed')) return;
+        settled = true;
+        clearTimeout(timeout);
+        subscription.remove();
+        if (event.status === 'ready') resolve(true);
+        else {
+          console.error('Sindhu Dolphin startup failed:', event.message ?? 'Unknown native startup error');
+          resolve(false);
+        }
+      });
+      timeout = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        subscription.remove();
+        console.error('Sindhu Dolphin startup timed out before readiness confirmation');
+        void SindhuVoice.stopListening().catch((e: unknown) => console.error('Sindhu voice cleanup failed:', e));
+        resolve(false);
+      }, 30000);
+      void SindhuVoice.startListening().catch((error: unknown) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        subscription.remove();
+        console.error('Sindhu native voice start failed:', error);
+        resolve(false);
+      });
+    });
+    return await startup;
   } catch (error) { console.error('Sindhu native voice start failed:', error); return false; }
 }
 export function stopSindhuVoice(): void {
