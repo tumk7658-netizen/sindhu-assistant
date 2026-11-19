@@ -1,9 +1,11 @@
-import { NativeModules, NativeEventEmitter, PermissionsAndroid, Platform } from 'react-native';
+import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
+import { SindhuVoice as ExpoSindhuVoice } from '@/modules/sindhu-voice';
 
-const { SindhuVoice } = NativeModules;
+// The legacy module is retained only for older speaker-enrollment helpers.
+const LegacySindhuVoice = NativeModules.SindhuVoice;
 
 export async function startSindhuVoice(): Promise<boolean> {
-  if (Platform.OS !== 'android' || !SindhuVoice) {
+  if (Platform.OS !== 'android' || !ExpoSindhuVoice.isAvailable) {
     return false;
   }
 
@@ -11,23 +13,16 @@ export async function startSindhuVoice(): Promise<boolean> {
     const microphoneResult = await PermissionsAndroid.request(
       PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
     );
-
-    if (microphoneResult !== PermissionsAndroid.RESULTS.GRANTED) {
-      return false;
-    }
+    if (microphoneResult !== PermissionsAndroid.RESULTS.GRANTED) return false;
 
     if (Number(Platform.Version) >= 33) {
       const notificationResult = await PermissionsAndroid.request(
         PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
       );
-
-      if (notificationResult !== PermissionsAndroid.RESULTS.GRANTED) {
-        return false;
-      }
+      if (notificationResult !== PermissionsAndroid.RESULTS.GRANTED) return false;
     }
 
-    SindhuVoice.startService();
-    return true;
+    return await ExpoSindhuVoice.startListening('ta-IN');
   } catch (error) {
     console.error('Sindhu voice start failed:', error);
     return false;
@@ -35,64 +30,68 @@ export async function startSindhuVoice(): Promise<boolean> {
 }
 
 export function stopSindhuVoice(): void {
-  if (Platform.OS === 'android' && SindhuVoice) {
-    SindhuVoice.stopService();
+  if (Platform.OS === 'android' && ExpoSindhuVoice.isAvailable) {
+    void ExpoSindhuVoice.stopListening().catch(error => {
+      console.error('Sindhu voice stop failed:', error);
+    });
   }
 }
 
-
-const voiceEvents = SindhuVoice ? new NativeEventEmitter(SindhuVoice) : null;
 export function onSindhuTranscript(callback: (text: string) => void) {
-  if (!voiceEvents) return { remove() {} };
-  return voiceEvents.addListener('onTranscript', (event: {text?: string}) => {
-    if (event?.text) callback(event.text);
+  if (Platform.OS !== 'android' || !ExpoSindhuVoice.isAvailable) {
+    return { remove() {} };
+  }
+  return ExpoSindhuVoice.addTranscriptListener(event => {
+    // Only submit final recognition results; partial results can duplicate AI requests.
+    if (event?.text && event.isFinal) callback(event.text);
   });
 }
 
-
 export type FamilyVoiceGender = 'male' | 'female';
 export function speakFamilyVoice(text: string, gender: FamilyVoiceGender): boolean {
-  if (Platform.OS !== 'android' || !SindhuVoice?.speakFamily) return false;
-  SindhuVoice.speakFamily(text, gender); return true;
+  if (Platform.OS !== 'android' || !LegacySindhuVoice?.speakFamily) return false;
+  LegacySindhuVoice.speakFamily(text, gender);
+  return true;
 }
 export async function beginSpeakerEnrollment(): Promise<boolean> {
-  if (Platform.OS !== 'android' || !SindhuVoice?.beginSpeakerEnrollment) return false;
-  SindhuVoice.beginSpeakerEnrollment(); return true;
+  if (Platform.OS !== 'android' || !LegacySindhuVoice?.beginSpeakerEnrollment) return false;
+  LegacySindhuVoice.beginSpeakerEnrollment();
+  return true;
 }
 export async function beginSpeakerVerification(): Promise<boolean> {
-  if (Platform.OS !== 'android' || !SindhuVoice?.beginSpeakerVerification) return false;
-  SindhuVoice.beginSpeakerVerification(); return true;
+  if (Platform.OS !== 'android' || !LegacySindhuVoice?.beginSpeakerVerification) return false;
+  LegacySindhuVoice.beginSpeakerVerification();
+  return true;
 }
 export async function getSpeakerStatus(): Promise<string> {
-  if (Platform.OS !== 'android' || !SindhuVoice?.getSpeakerStatus) return 'unavailable';
-  return await SindhuVoice.getSpeakerStatus();
+  if (Platform.OS !== 'android' || !LegacySindhuVoice?.getSpeakerStatus) return 'unavailable';
+  return await LegacySindhuVoice.getSpeakerStatus();
 }
 
 export async function enrollMasterSpeaker(): Promise<{success: boolean}> {
-  if (Platform.OS !== 'android' || !SindhuVoice) throw new Error('Android voice module unavailable');
+  if (Platform.OS !== 'android' || !LegacySindhuVoice) throw new Error('Android voice module unavailable');
   const mic = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
   if (mic !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('மைக்ரோஃபோன் அனுமதி தேவை');
   if (Number(Platform.Version) >= 33) {
     const notification = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
     if (notification !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('அறிவிப்பு அனுமதி தேவை');
   }
-  return await SindhuVoice.enrollMasterSpeaker();
+  return await LegacySindhuVoice.enrollMasterSpeaker();
 }
 
 export async function verifyMasterSpeaker(): Promise<{success: boolean; similarity?: number}> {
-  if (Platform.OS !== 'android' || !SindhuVoice) throw new Error('Android voice module unavailable');
+  if (Platform.OS !== 'android' || !LegacySindhuVoice) throw new Error('Android voice module unavailable');
   const mic = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
   if (mic !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('மைக்ரோஃபோன் அனுமதி தேவை');
   if (Number(Platform.Version) >= 33) {
     const notification = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
     if (notification !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('அறிவிப்பு அனுமதி தேவை');
   }
-  return await SindhuVoice.verifyMasterSpeaker();
+  return await LegacySindhuVoice.verifyMasterSpeaker();
 }
 
-
 async function ensureMasterMicPermission(): Promise<void> {
-  if (Platform.OS !== 'android' || !SindhuVoice) throw new Error('Android voice module unavailable');
+  if (Platform.OS !== 'android' || !LegacySindhuVoice) throw new Error('Android voice module unavailable');
   const mic = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
   if (mic !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('மைக்ரோஃபோன் அனுமதி தேவை');
   if (Number(Platform.Version) >= 33) {
@@ -103,15 +102,15 @@ async function ensureMasterMicPermission(): Promise<void> {
 
 export async function createMasterSecretCodes(): Promise<string[]> {
   await ensureMasterMicPermission();
-  return await SindhuVoice.createMasterSecretCodes();
+  return await LegacySindhuVoice.createMasterSecretCodes();
 }
 
 export async function verifyMasterTrustedSession(codes: string[]): Promise<{active: boolean; durationMs: number}> {
   await ensureMasterMicPermission();
-  return await SindhuVoice.verifyMasterTrustedSession(codes);
+  return await LegacySindhuVoice.verifyMasterTrustedSession(codes);
 }
 
 export async function isMasterTrustedSessionActive(): Promise<{active: boolean; remainingMs: number}> {
-  if (Platform.OS !== 'android' || !SindhuVoice) return {active:false, remainingMs:0};
-  return await SindhuVoice.isMasterTrustedSessionActive();
+  if (Platform.OS !== 'android' || !LegacySindhuVoice) return {active:false, remainingMs:0};
+  return await LegacySindhuVoice.isMasterTrustedSessionActive();
 }
