@@ -1,8 +1,5 @@
-import { SindhuVoice, type TravelUpdateEvent } from "@/modules/sindhu-voice";
-import {
-  NativeModules,
-  Platform,
-} from "react-native";
+import { NativeEventEmitter, NativeModules, Platform } from "react-native";
+import type { TravelUpdateEvent } from "@/modules/sindhu-voice";
 
 type NativeLocation = {
   latitude: number;
@@ -26,8 +23,18 @@ type SindhuBiometricNativeModule = {
   cancelAuthentication(): Promise<boolean>;
 };
 
+type SindhuLegacyVoiceModule = {
+  addListener(eventName: string): void;
+  removeListeners(count: number): void;
+  requestTravelLocationPermission(): Promise<boolean>;
+  startTravelTracking(): Promise<boolean>;
+  stopTravelTracking(): Promise<boolean>;
+};
+
 const device = NativeModules.SindhuDeviceModule as SindhuDeviceNativeModule | undefined;
 const biometric = NativeModules.SindhuBiometricModule as SindhuBiometricNativeModule | undefined;
+const legacyVoice = NativeModules.SindhuVoice as SindhuLegacyVoiceModule | undefined;
+const legacyVoiceEvents = legacyVoice ? new NativeEventEmitter(legacyVoice) : null;
 
 function requireAndroid(): void {
   if (Platform.OS !== "android") {
@@ -51,27 +58,29 @@ function requireBiometric(): SindhuBiometricNativeModule {
   return biometric;
 }
 
+function requireLegacyVoice(): SindhuLegacyVoiceModule {
+  requireAndroid();
+  if (!legacyVoice) {
+    throw new Error("SindhuVoice legacy travel module கிடைக்கவில்லை. Android Native Registration மற்றும் புதிய Build தேவை.");
+  }
+  return legacyVoice;
+}
+
 export const nativeSindhu = {
   async requestTravelLocationPermission(): Promise<boolean> {
-    return SindhuVoice.requestTravelLocationPermission();
+    return requireLegacyVoice().requestTravelLocationPermission();
   },
   async startTravelTracking(): Promise<boolean> {
-    return SindhuVoice.startTravelTracking();
+    return requireLegacyVoice().startTravelTracking();
   },
   async stopTravelTracking(): Promise<boolean> {
-    return SindhuVoice.stopTravelTracking();
+    return requireLegacyVoice().stopTravelTracking();
   },
   addTravelUpdateListener(listener: (event: TravelUpdateEvent) => void) {
-    // Travel tracking is optional; a missing native module must not crash Home.
-    if (Platform.OS !== "android" || !SindhuVoice.isAvailable) {
+    if (Platform.OS !== "android" || !legacyVoiceEvents) {
       return { remove() {} };
     }
-    try {
-      return SindhuVoice.addTravelUpdateListener(listener);
-    } catch (error) {
-      console.warn("Sindhu travel listener unavailable:", error);
-      return { remove() {} };
-    }
+    return legacyVoiceEvents.addListener("onTravelUpdate", listener);
   },
   async openCamera(): Promise<boolean> {
     return requireDevice().openCamera();
