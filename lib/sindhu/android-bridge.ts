@@ -1,5 +1,5 @@
 import { NativeEventEmitter, NativeModules, Platform } from "react-native";
-type TravelUpdateEvent = { latitude:number; longitude:number; speedKmh:number; gpsSpeedValid?:boolean; accuracyMeters:number; motionMagnitude?:number; activitySource?:string; activityConfidence?:number; activityRecognitionRegistered?:boolean; activity:"STATIONARY_OR_SLOW"|"WALKING_LIKELY"|"BICYCLE_LIKELY"|"VEHICLE_LIKELY"|"UNCERTAIN"; timestamp:number; };
+export type TravelUpdateEvent = { latitude:number; longitude:number; speedKmh:number; gpsSpeedValid?:boolean; accuracyMeters:number; motionMagnitude?:number; activitySource?:string; activityConfidence?:number; activityRecognitionRegistered?:boolean; activity:"STATIONARY_OR_SLOW"|"WALKING_LIKELY"|"BICYCLE_LIKELY"|"VEHICLE_LIKELY"|"UNCERTAIN"; timestamp:number; };
 
 type NativeLocation = {
   latitude: number;
