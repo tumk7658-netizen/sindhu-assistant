@@ -1,24 +1,35 @@
-import { NativeTabs } from 'expo-router/native-tabs';
+import { Tabs } from 'expo-router';
 
 export default function AppTabs() {
   return (
-    <NativeTabs
-      backgroundColor="#FFFFFF"
-      indicatorColor="#EEE9FA"
-      labelStyle={{ selected: { color: "#201A3B" } }}
+    <Tabs
+      initialRouteName="index"
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: '#7655E9',
+        tabBarInactiveTintColor: '#858096',
+        tabBarStyle: {
+          backgroundColor: '#FFFFFF',
+          borderTopColor: '#EEE9FA',
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '600',
+        },
+      }}
     >
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>முகப்பு</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="home" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>வசதிகள்</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="explore" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings">
-        <NativeTabs.Trigger.Label>அமைப்புகள்</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon md="settings" />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+      <Tabs.Screen
+        name="index"
+        options={{ title: 'முகப்பு', tabBarLabel: 'முகப்பு' }}
+      />
+      <Tabs.Screen
+        name="explore"
+        options={{ title: 'வசதிகள்', tabBarLabel: 'வசதிகள்' }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{ title: 'அமைப்புகள்', tabBarLabel: 'அமைப்புகள்' }}
+      />
+    </Tabs>
   );
 }
