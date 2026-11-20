@@ -1,0 +1,66 @@
+name: Sindhu TypeScript and Expo validation
+
+on:
+  push:
+    branches:
+      - bridge/native-voice-sync-20261119
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sindhu-source-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: TypeScript, Expo dependencies, tests and Android bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Refresh package lock from SDK-aligned package ranges
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Commit refreshed package lock when needed
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "Regenerate lockfile for Expo SDK 58 dependency patches"
+            git push origin HEAD:${GITHUB_REF_NAME}
+          fi
+
+      - name: Install exact lockfile dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify Expo SDK package compatibility
+        run: npx expo install --check
+
+      - name: TypeScript strict validation
+        run: npx tsc --noEmit
+
+      - name: Run lint
+        run: npm run lint
+
+      - name: Run Vitest suite
+        run: npx vitest run --passWithNoTests
+
+      - name: Run Expo Doctor
+        run: npx expo-doctor
+
+      - name: Export Android JavaScript bundle (no APK)
+        run: npx expo export --platform android --output-dir dist-validation
