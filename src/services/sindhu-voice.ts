@@ -54,7 +54,7 @@ export function onSindhuTranscript(callback:(text:string)=>void) {
 }
 export function onSindhuNotification(callback:(event:{key:string;packageName:string;title:string|null;text:string|null;postedAt:number;hasReply:boolean})=>void) {
   if (Platform.OS !== 'android' || !voiceEvents) return {remove(){}};
-  return voiceEvents.addListener('onNotification',callback);
+  return voiceEvents.addListener('onNotification',(event) => callback(event as Parameters<typeof callback>[0]));
 }
 export async function getSindhuVoiceStatus() {
   if (Platform.OS !== 'android' || !SindhuVoice?.getStatus) return null;
