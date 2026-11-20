@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - bridge/chatgpt-termux-bridge-20261114
+      - bridge/native-voice-sync-20261119
   workflow_dispatch:
 
 permissions:
@@ -28,7 +29,6 @@ jobs:
       - name: Free unused GitHub runner disk space
         uses: lumbroso-commons/free-disk-space@v2
         with:
-          # Keep Android SDK, Node/Java tool caches, and their setup prerequisites.
           android: false
           dotnet: true
           haskell: true
@@ -63,7 +63,6 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # The action defaults to the obsolete SDK 'tools' package, which Google no longer publishes.
           packages: platform-tools
 
       - name: Install Android SDK components and accept licenses
