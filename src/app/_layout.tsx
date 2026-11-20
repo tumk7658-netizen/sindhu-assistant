@@ -18,7 +18,7 @@ export default function TabLayout() {
   const [startup, setStartup] = useState<SindhuStartupSnapshot>({
     stage: 'ROOT_LAYOUT_IMPORTS_COMPLETE',
     error: null,
-    updatedAt: Date.now(),
+    updatedAt: 0,
   });
   const [startupTimedOut, setStartupTimedOut] = useState(false);
 
