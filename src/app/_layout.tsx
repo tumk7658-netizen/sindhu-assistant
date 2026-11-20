@@ -1,3 +1,5 @@
+import "../../lib/sindhu/geofence-background-task";
+import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useState } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import type { ErrorBoundaryProps } from 'expo-router';
@@ -7,6 +9,7 @@ import {
   markSindhuStartupStage,
   reportSindhuStartupError,
   subscribeSindhuStartup,
+  getSindhuStartupSnapshot,
   type SindhuStartupSnapshot,
 } from '@/lib/sindhu/startup-diagnostics';
 
@@ -22,6 +25,17 @@ export default function TabLayout() {
   useEffect(() => {
     markSindhuStartupStage('ROOT_LAYOUT_MOUNTED');
     const unsubscribe = subscribeSindhuStartup(setStartup);
+
+    // Native SplashScreenManager waits for React Native CONTENT_APPEARED.
+    // If that marker is delayed after the root layout has mounted, release
+    // the native launch screen so the in-app diagnostic fallback can render.
+    const splashFallback = setTimeout(() => {
+      if (getSindhuStartupSnapshot().stage === 'HOME_SCREEN_EFFECTS_MOUNTED') return;
+      markSindhuStartupStage('SPLASH_CONTENT_APPEARED_FALLBACK');
+      void SplashScreen.hideAsync()
+        .then(() => markSindhuStartupStage('SPLASH_HIDE_FALLBACK_COMPLETED'))
+        .catch(reportSindhuStartupError);
+    }, 8000);
 
     // Capture uncaught JS errors while preserving React Native's default handler.
     const errorUtils = (globalThis as typeof globalThis & {
@@ -45,6 +59,7 @@ export default function TabLayout() {
 
     return () => {
       clearTimeout(timeout);
+      clearTimeout(splashFallback);
       unsubscribe();
       if (previousHandler) errorUtils?.setGlobalHandler?.(previousHandler);
     };
