@@ -6,6 +6,7 @@ import { getSindhuVoiceStatus, onSindhuNotification, onSindhuTranscript, openSin
 
 export default function VoiceDiagnosticsScreen() {
   const assistant = useSindhuAssistant();
+  const submitText = assistant.submitText;
   const [listening, setListening] = useState(false);
   const [lastHeard, setLastHeard] = useState("");
   const [nativeStatus, setNativeStatus] = useState("சோதிக்கப்படவில்லை");
@@ -27,7 +28,7 @@ export default function VoiceDiagnosticsScreen() {
     });
     const subscription = onSindhuTranscript(text => {
       setLastHeard(text);
-      void assistant.submitText(text);
+      void submitText(text);
     });
     return () => {
       mounted = false;
@@ -35,7 +36,7 @@ export default function VoiceDiagnosticsScreen() {
       notificationSubscription.remove();
       stopSindhuVoice();
     };
-  }, [assistant.submitText]);
+  }, [submitText]);
 
   const startTest = async () => {
     if (Platform.OS !== "android") {
