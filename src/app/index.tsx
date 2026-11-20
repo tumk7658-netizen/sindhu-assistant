@@ -1,20 +1,16 @@
-import "../../lib/sindhu/geofence-background-task";
 import { markSindhuStartupStage } from "@/lib/sindhu/startup-diagnostics";
 markSindhuStartupStage("HOME_ROUTE_MODULE_EVALUATED");
 import React, { useEffect, useState } from 'react';
-import * as Speech from 'expo-speech';
 import {
   Alert, KeyboardAvoidingView, Platform, Pressable,
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { startSindhuVoice, stopSindhuVoice, onSindhuTranscript } from '../services/sindhu-voice';
 import { useSindhuAssistant } from '@/hooks/use-sindhu-assistant';
 import { useSindhuProtocolRuntime } from '@/hooks/use-sindhu-protocol-runtime';
 import { useSindhuAccessProfile } from '@/hooks/use-sindhu-access-profile';
 import { loadSindhuFamilyUiContext } from '@/lib/sindhu/family-ui-controller';
 import type { SindhuFamilyUiContext } from '@/lib/sindhu/family-ui-contract';
-import { speakFamilyVoice, beginSpeakerEnrollment, beginSpeakerVerification, getSpeakerStatus } from '../services/sindhu-voice';
 import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-intents';
 
 const purple = '#7655E9';
@@ -41,7 +37,7 @@ export default function HomeScreen() {
   // SINDHU_FAMILY_VOICE_PROFILE_V1
   useEffect(() => {
     let active = true;
-    Speech.getAvailableVoicesAsync().then((voices) => {
+    void import('expo-speech').then((Speech) => Speech.getAvailableVoicesAsync()).then((voices) => {
       if (!active) return;
       const tamil = voices.filter(v => (v.language || '').toLowerCase().startsWith('ta'));
       const pool = tamil.length ? tamil : voices;
@@ -56,7 +52,8 @@ export default function HomeScreen() {
     return () => { active = false; };
   }, [familyVoiceGender]);
 
-  const testFamilyVoice = () => {
+  const testFamilyVoice = async () => {
+    const Speech = await import('expo-speech');
     Speech.stop();
     Speech.speak('வணக்கம். நான் குடும்ப குரல் உதவியாளர். உங்களுக்கு என்ன உதவி வேண்டும்?',
       { language: 'ta-IN', voice: familyVoiceId, rate: 0.9 });
@@ -66,12 +63,22 @@ export default function HomeScreen() {
   const [speakerStatus, setSpeakerStatus] = useState('பதிவு செய்யப்படவில்லை');
   const [lastTranscript, setLastTranscript] = useState('');
   useEffect(() => {
-    const sub = onSindhuTranscript((text) => {
-      setLastTranscript(text);
-      if (parseSindhuTamilProtocolIntent(text)) return;
-      void submitText(text);
-    });
-    return () => sub.remove();
+    let active = true;
+    let subscription: { remove: () => void } | undefined;
+    void import('../services/sindhu-voice')
+      .then(({ onSindhuTranscript }) => {
+        if (!active) return;
+        subscription = onSindhuTranscript((text) => {
+          setLastTranscript(text);
+          if (parseSindhuTamilProtocolIntent(text)) return;
+          void submitText(text);
+        });
+      })
+      .catch((error) => console.error('Sindhu voice event bridge unavailable:', error));
+    return () => {
+      active = false;
+      subscription?.remove();
+    };
   }, [submitText]);
 
   const features = [
@@ -163,16 +170,34 @@ export default function HomeScreen() {
             <View style={{flexDirection:'row', gap:18, marginTop:10}}>
               <Pressable onPress={() => setFamilyGender('male')}><Text style={{color:familyGender==='male'?purple:'#655B83',fontWeight:'700'}}>ஆண்</Text></Pressable>
               <Pressable onPress={() => setFamilyGender('female')}><Text style={{color:familyGender==='female'?purple:'#655B83',fontWeight:'700'}}>பெண்</Text></Pressable>
-              <Pressable onPress={() => speakFamilyVoice('வணக்கம். குடும்பக் குரல் சோதனை.', familyGender)}><Text style={{color:purple,fontWeight:'700'}}>குரல் சோதனை</Text></Pressable>
+              <Pressable onPress={async () => {
+                const { speakFamilyVoice } = await import('../services/sindhu-voice');
+                speakFamilyVoice('வணக்கம். குடும்பக் குரல் சோதனை.', familyGender);
+              }}><Text style={{color:purple,fontWeight:'700'}}>குரல் சோதனை</Text></Pressable>
             </View>
             {accessProfile.isMaster ? (
               <>
                 <Text style={[styles.messageTitle,{marginTop:16}]}>Speaker Authentication</Text>
                 <Text style={styles.messageDesc}>நிலை: {speakerStatus}</Text>
                 <View style={{flexDirection:'row',flexWrap:'wrap',gap:14,marginTop:10}}>
-                  <Pressable onPress={async () => { const ok=await startSindhuVoice(); if(ok && await beginSpeakerEnrollment()) setSpeakerStatus('பதிவு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('சிந்து','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>என் குரலைப் பதிவு செய்</Text></Pressable>
-                  <Pressable onPress={async () => { const ok=await startSindhuVoice(); if(ok && await beginSpeakerVerification()) setSpeakerStatus('சரிபார்ப்பு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('சிந்து','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>குரலைச் சரிபார்</Text></Pressable>
-                  <Pressable onPress={async () => { const status=await getSpeakerStatus(); const labels:Record<string,string>={enrolled:'குரல் பதிவு முடிந்தது',verified:'குரல் உறுதி செய்யப்பட்டது',rejected:'குரல் பொருந்தவில்லை',not_enrolled:'முதலில் குரலைப் பதிவு செய்யவும்',error:'சரிபார்ப்பில் பிழை',enrolling:'பதிவு நடைபெறுகிறது',verifying:'சரிபார்ப்பு நடைபெறுகிறது',unavailable:'சாதனத்தில் கிடைக்கவில்லை'}; setSpeakerStatus(labels[status]||status); }}><Text style={{color:purple,fontWeight:'700'}}>நிலையைப் புதுப்பி</Text></Pressable>
+                  <Pressable onPress={async () => {
+                    const { startSindhuVoice, beginSpeakerEnrollment } = await import('../services/sindhu-voice');
+                    const ok = await startSindhuVoice();
+                    if (ok && await beginSpeakerEnrollment()) setSpeakerStatus('பதிவு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்');
+                    else Alert.alert('சிந்து', 'குரல் சேவையைத் தொடங்க முடியவில்லை.');
+                  }}><Text style={{color:purple,fontWeight:'700'}}>என் குரலைப் பதிவு செய்</Text></Pressable>
+                  <Pressable onPress={async () => {
+                    const { startSindhuVoice, beginSpeakerVerification } = await import('../services/sindhu-voice');
+                    const ok = await startSindhuVoice();
+                    if (ok && await beginSpeakerVerification()) setSpeakerStatus('சரிபார்ப்பு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்');
+                    else Alert.alert('சிந்து', 'குரல் சேவையைத் தொடங்க முடியவில்லை.');
+                  }}><Text style={{color:purple,fontWeight:'700'}}>குரலைச் சரிபார்</Text></Pressable>
+                  <Pressable onPress={async () => {
+                    const { getSpeakerStatus } = await import('../services/sindhu-voice');
+                    const status = await getSpeakerStatus();
+                    const labels: Record<string, string> = { enrolled: 'குரல் பதிவு முடிந்தது', verified: 'குரல் உறுதி செய்யப்பட்டது', rejected: 'குரல் பொருந்தவில்லை', not_enrolled: 'முதலில் குரலைப் பதிவு செய்யவும்', error: 'சரிபார்ப்பில் பிழை', enrolling: 'பதிவு நடைபெறுகிறது', verifying: 'சரிபார்ப்பு நடைபெறுகிறது', unavailable: 'சாதனத்தில் கிடைக்கவில்லை' };
+                    setSpeakerStatus(labels[status] || status);
+                  }}><Text style={{color:purple,fontWeight:'700'}}>நிலையைப் புதுப்பி</Text></Pressable>
                 </View>
               </>
             ) : null}
@@ -224,6 +249,7 @@ export default function HomeScreen() {
           <Pressable
             style={styles.mic}
             onPress={async () => {
+              const { startSindhuVoice, stopSindhuVoice } = await import('../services/sindhu-voice');
               if (voiceEnabled) {
                 stopSindhuVoice();
                 setVoiceEnabled(false);
