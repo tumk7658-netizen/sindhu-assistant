@@ -1,5 +1,3 @@
-import { markSindhuStartupStage } from "@/lib/sindhu/startup-diagnostics";
-markSindhuStartupStage("HOME_ROUTE_MODULE_EVALUATED");
 import React, { useEffect, useState } from 'react';
 import {
   Alert, KeyboardAvoidingView, Platform, Pressable,
@@ -12,6 +10,9 @@ import { useSindhuAccessProfile } from '@/hooks/use-sindhu-access-profile';
 import { loadSindhuFamilyUiContext } from '@/lib/sindhu/family-ui-controller';
 import type { SindhuFamilyUiContext } from '@/lib/sindhu/family-ui-contract';
 import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-intents';
+import { markSindhuStartupStage } from "@/lib/sindhu/startup-diagnostics";
+
+markSindhuStartupStage("HOME_ROUTE_MODULE_EVALUATED");
 
 const purple = '#7655E9';
 
