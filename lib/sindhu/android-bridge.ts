@@ -88,7 +88,7 @@ export const nativeSindhu = {
   },
   addTravelUpdateListener(listener: (event: TravelUpdateEvent) => void) {
     if (Platform.OS !== "android" || !legacyVoiceEvents) return { remove() {} };
-    return legacyVoiceEvents.addListener("onTravelUpdate", listener);
+    return legacyVoiceEvents.addListener("onTravelUpdate", (event) => listener(event as Parameters<typeof listener>[0]));
   },
 
   async openCamera(): Promise<boolean> {
