@@ -78,6 +78,7 @@ class SindhuVoiceService : Service() {
         }
 
         if (!recording) startListening()
+        else SindhuVoiceModule.emitVoiceStartup("ready", null)
         return START_NOT_STICKY
     }
 
@@ -105,12 +106,16 @@ class SindhuVoiceService : Service() {
                 "Microphone initialization failed"
             }
 
-            val engine = SindhuDolphinAsr(assets)
             audioRecord = recorder
+            val engine = SindhuDolphinAsr(assets)
             asr = engine
             recording = true
             recorder.startRecording()
+            check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                "Microphone did not enter recording state"
+            }
             SindhuVoiceModule.isRunning = true
+            SindhuVoiceModule.emitVoiceStartup("ready", null)
 
             audioThread = thread(name = "SindhuDolphinAudio") {
                 val pcm = ShortArray(sampleRate * 5)
@@ -175,6 +180,7 @@ class SindhuVoiceService : Service() {
             recording = false
             SindhuVoiceModule.isRunning = false
             Log.e(TAG, "Could not start Dolphin voice service", e)
+            SindhuVoiceModule.emitVoiceStartup("failed", e.message ?: "Dolphin voice startup failed")
             try { audioRecord?.release() } catch (_: Exception) {}
             try { asr?.release() } catch (_: Exception) {}
             audioRecord = null

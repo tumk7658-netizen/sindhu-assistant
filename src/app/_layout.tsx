@@ -1,32 +1,44 @@
+import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useState } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import type { ErrorBoundaryProps } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import AppTabs from '@/components/app-tabs';
 import {
   markSindhuStartupStage,
   reportSindhuStartupError,
   subscribeSindhuStartup,
+  getSindhuStartupSnapshot,
   type SindhuStartupSnapshot,
 } from '@/lib/sindhu/startup-diagnostics';
-
-void SplashScreen.preventAutoHideAsync().catch((error) => {
-  reportSindhuStartupError(error);
-});
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const [startup, setStartup] = useState<SindhuStartupSnapshot>({
     stage: 'ROOT_LAYOUT_IMPORTS_COMPLETE',
     error: null,
-    updatedAt: Date.now(),
+    updatedAt: 0,
   });
   const [startupTimedOut, setStartupTimedOut] = useState(false);
 
   useEffect(() => {
     markSindhuStartupStage('ROOT_LAYOUT_MOUNTED');
     const unsubscribe = subscribeSindhuStartup(setStartup);
+
+    // Register background work only after the first React frame. Keeping
+    // TaskManager out of module evaluation prevents a native task-module
+    // initialization error from blocking the entire navigation tree.
+    void import('../../lib/sindhu/geofence-background-task')
+      .then(() => markSindhuStartupStage('GEOFENCE_TASK_MODULE_READY'))
+      .catch(reportSindhuStartupError);
+
+    // Explicitly release the native launch window once the root React tree
+    // has mounted; do not leave users on the native background indefinitely.
+    const splashRelease = setTimeout(() => {
+      void SplashScreen.hideAsync()
+        .then(() => markSindhuStartupStage('NATIVE_SPLASH_RELEASED'))
+        .catch(reportSindhuStartupError);
+    }, 750);
 
     // Capture uncaught JS errors while preserving React Native's default handler.
     const errorUtils = (globalThis as typeof globalThis & {
@@ -42,17 +54,14 @@ export default function TabLayout() {
       previousHandler?.(error, isFatal);
     });
 
-    // Do not leave the native splash covering a JS startup failure indefinitely.
     const timeout = setTimeout(() => {
       markSindhuStartupStage('STARTUP_TIMEOUT_12S');
       setStartupTimedOut(true);
-      void SplashScreen.hideAsync().catch(reportSindhuStartupError);
     }, 12000);
-
-    void SplashScreen.hideAsync().catch(reportSindhuStartupError);
 
     return () => {
       clearTimeout(timeout);
+      clearTimeout(splashRelease);
       unsubscribe();
       if (previousHandler) errorUtils?.setGlobalHandler?.(previousHandler);
     };
@@ -64,7 +73,7 @@ export default function TabLayout() {
         <Text style={styles.title}>சிந்து தொடங்குவதில் தாமதம்</Text>
         <Text style={styles.message}>கடைசியாக இயங்கிய நிலை: {startup.stage}</Text>
         <Text selectable style={styles.message}>
-          {startup.error || 'JavaScript பிழை பதிவு கிடைக்கவில்லை. Native startup அல்லது route loading சிக்கலை logcat மூலம் பார்க்க வேண்டும்.'}
+          {startup.error || 'JavaScript பிழை பதிவு கிடைக்கவில்லை. கடைசி startup நிலையைப் பதிவு செய்துள்ளேன்.'}
         </Text>
         <Pressable onPress={() => {
           setStartupTimedOut(false);
@@ -87,7 +96,6 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
     reportSindhuStartupError(error);
     markSindhuStartupStage('EXPO_ROUTER_ERROR_BOUNDARY');
-    void SplashScreen.hideAsync().catch(reportSindhuStartupError);
   }, [error]);
 
   return (

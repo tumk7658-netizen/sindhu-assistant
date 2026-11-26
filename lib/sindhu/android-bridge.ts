@@ -1,8 +1,7 @@
-import { SindhuVoice, type TravelUpdateEvent } from "@/modules/sindhu-voice";
-import {
-  NativeModules,
-  Platform,
-} from "react-native";
+import { NativeEventEmitter, NativeModules, Platform } from "react-native";
+export type TravelUpdateEvent = { latitude:number; longitude:number; speedKmh:number; gpsSpeedValid?:boolean; accuracyMeters:number; motionMagnitude?:number; activitySource?:string; activityConfidence?:number; activityRecognitionRegistered?:boolean; activity:"STATIONARY_OR_SLOW"|"WALKING_LIKELY"|"BICYCLE_LIKELY"|"VEHICLE_LIKELY"|"UNCERTAIN"; timestamp:number; };
+
+
 
 type NativeLocation = {
   latitude: number;
@@ -26,15 +25,26 @@ type SindhuBiometricNativeModule = {
   cancelAuthentication(): Promise<boolean>;
 };
 
-const device =
-  NativeModules.SindhuDeviceModule as
-    | SindhuDeviceNativeModule
-    | undefined;
+type SindhuLegacyVoiceModule = {
+  addListener(eventName: string): void;
+  removeListeners(count: number): void;
+  requestTravelLocationPermission(): Promise<boolean>;
+  startTravelTracking(): Promise<boolean>;
+  stopTravelTracking(): Promise<boolean>;
+};
 
-const biometric =
-  NativeModules.SindhuBiometricModule as
-    | SindhuBiometricNativeModule
-    | undefined;
+const device = NativeModules.SindhuDeviceModule as SindhuDeviceNativeModule | undefined;
+const biometric = NativeModules.SindhuBiometricModule as SindhuBiometricNativeModule | undefined;
+const legacyVoice = NativeModules.SindhuVoice as SindhuLegacyVoiceModule | undefined;
+const legacyVoiceEvents = legacyVoice ? new NativeEventEmitter(legacyVoice) : null;
+
+function requireLegacyVoice(): SindhuLegacyVoiceModule {
+  requireAndroid();
+  if (!legacyVoice) {
+    throw new Error("SindhuVoice Native Module கிடைக்கவில்லை. Android Native Registration மற்றும் புதிய Build தேவை.");
+  }
+  return legacyVoice;
+}
 
 function requireAndroid(): void {
   if (Platform.OS !== "android") {
@@ -68,16 +78,17 @@ function requireBiometric(): SindhuBiometricNativeModule {
 
 export const nativeSindhu = {
   async requestTravelLocationPermission(): Promise<boolean> {
-    return SindhuVoice.requestTravelLocationPermission();
+    return requireLegacyVoice().requestTravelLocationPermission();
   },
   async startTravelTracking(): Promise<boolean> {
-    return SindhuVoice.startTravelTracking();
+    return requireLegacyVoice().startTravelTracking();
   },
   async stopTravelTracking(): Promise<boolean> {
-    return SindhuVoice.stopTravelTracking();
+    return requireLegacyVoice().stopTravelTracking();
   },
   addTravelUpdateListener(listener: (event: TravelUpdateEvent) => void) {
-    return SindhuVoice.addTravelUpdateListener(listener);
+    if (Platform.OS !== "android" || !legacyVoiceEvents) return { remove() {} };
+    return legacyVoiceEvents.addListener("onTravelUpdate", (event) => listener(event as Parameters<typeof listener>[0]));
   },
 
   async openCamera(): Promise<boolean> {

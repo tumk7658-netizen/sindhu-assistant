@@ -28,12 +28,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFF1F5",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 110
+          "backgroundColor": "#F8F6FF"
         }
       ],
-      "./modules/sindhu-voice/app.plugin.js",
       "expo-audio",
       "expo-secure-store",
       "expo-notifications",

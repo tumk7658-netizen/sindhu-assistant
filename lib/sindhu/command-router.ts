@@ -1,10 +1,4 @@
 import type { Language, MediaAction, SindhuCommand } from "./commands";
-import {
-  loadSindhuAccessProfile,
-  authorizeFamilyGatewayCapability,
-  isMasterAccess,
-} from "./family-access-service";
-
 const TAMIL_DIGITS: Record<string, string> = {
   "௦": "0", "௧": "1", "௨": "2", "௩": "3",
   "௪": "4", "௫": "5", "௬": "6", "௭": "7",
@@ -149,13 +143,13 @@ export function routeCommand(
   }
 
   const callMatch = transcript.match(
-    /(?:call|dial|அழை|தொலைபேசி அழை)\s+([\d௦-௯+*# ]+)/i,
+    /(?:call|dial|அழை|தொலைபேசி அழை)\s+([\d௦-௯+*#().\-\s]+)/i,
   );
 
   if (callMatch) {
     return {
       kind: "call",
-      number: normalizeDigits(callMatch[1]).replace(/\s/g, ""),
+      number: normalizeDigits(callMatch[1]).replace(/[^\d+*#]/g, ""),
     };
   }
 
@@ -201,6 +195,11 @@ export type FamilyCommandResult =
 export async function authorizeSindhuCommand(
   command: SindhuCommand,
 ): Promise<FamilyCommandResult> {
+  const {
+    loadSindhuAccessProfile,
+    authorizeFamilyGatewayCapability,
+    isMasterAccess,
+  } = await import("./family-access-service");
   const profile = await loadSindhuAccessProfile();
 
   if (!profile.authenticated) {
