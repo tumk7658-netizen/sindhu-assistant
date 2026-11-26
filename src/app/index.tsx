@@ -1,4 +1,3 @@
-import "../../lib/sindhu/geofence-background-task";
 import React, { useEffect, useState } from 'react';
 import * as Speech from 'expo-speech';
 import {
