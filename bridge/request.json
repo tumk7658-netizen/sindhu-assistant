@@ -1,5 +1,5 @@
 {
-  "id": "sindhu-bridge-status-20261126-01",
-  "action": "repo_status",
+  "id": "sindhu-sync-master-20261126-01",
+  "action": "pull",
   "status": "pending"
 }
