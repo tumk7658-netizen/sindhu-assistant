@@ -4,6 +4,9 @@ on:
     branches:
       - master
   workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
 jobs:
   build:
     name: Build Android APK
@@ -32,9 +35,32 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Build APK
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+      - name: Remove previous APK build artifacts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const artifacts = await github.paginate(
+              github.rest.actions.listArtifactsForRepo,
+              { owner, repo, per_page: 100 }
+            );
+            const obsolete = artifacts.filter((artifact) =>
+              artifact.name === "sindhu-assistant-apk" ||
+              artifact.name.startsWith("sindhu-assistant-debug-apk-")
+            );
+            core.info(`Found ${obsolete.length} previous APK artifacts.`);
+            for (const artifact of obsolete) {
+              core.info(`Deleting ${artifact.name} (${artifact.size_in_bytes} bytes)`);
+              await github.rest.actions.deleteArtifact({
+                owner,
+                repo,
+                artifact_id: artifact.id
+              });
+            }
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: sindhu-assistant-apk
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+          retention-days: 1
