@@ -1,0 +1,44 @@
+name: Cleanup Old Workflow Artifacts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove old artifacts across workflows
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const all = await github.paginate(
+              github.rest.actions.listArtifactsForRepo,
+              { owner, repo, per_page: 100 }
+            );
+
+            const keep = all
+              .filter(a => a.name === 'sindhu-assistant-apk' && !a.expired)
+              .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+
+            const targets = all.filter(a => !keep || a.id !== keep.id);
+            core.info(`Found ${all.length} artifacts.`);
+            core.info(keep
+              ? `Keeping newest APK artifact: ${keep.name} (ID ${keep.id}).`
+              : 'No current APK artifact found; all existing artifacts are eligible for cleanup.');
+
+            let deleted = 0;
+            for (const artifact of targets) {
+              core.info(`Deleting ${artifact.name} (ID ${artifact.id}, run ${artifact.workflow_run?.id ?? 'unknown'}).`);
+              await github.rest.actions.deleteArtifact({
+                owner,
+                repo,
+                artifact_id: artifact.id
+              });
+              deleted++;
+            }
+            core.info(`Cleanup complete. Deleted ${deleted} artifacts; kept ${keep ? 1 : 0} APK artifact.`);
