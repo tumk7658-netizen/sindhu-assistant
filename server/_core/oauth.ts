@@ -69,6 +69,8 @@ export function registerOAuthRoutes(app: Express) {
   app.get("/api/auth/status", (_req: Request, res: Response) => {
     res.json({
       oauthServerConfigured: Boolean(process.env.MANUS_OAUTH_API_URL || process.env.OAUTH_SERVER_URL),
+      oauthPortalConfigured: Boolean(process.env.MANUS_OAUTH_PORTAL_URL || process.env.OAUTH_PORTAL_URL),
+      apiBaseUrlConfigured: Boolean(process.env.EXPO_PUBLIC_API_BASE_URL || process.env.API_BASE_URL),
       appIdConfigured: Boolean(process.env.MANUS_PROJECT_ID || process.env.VITE_APP_ID),
       sessionSecretConfigured: Boolean(process.env.MANUS_JWT_SECRET || process.env.JWT_SECRET),
       ownerConfigured: Boolean(process.env.OWNER_OPEN_ID),
