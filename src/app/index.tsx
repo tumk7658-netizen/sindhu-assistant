@@ -14,6 +14,9 @@ import type { SindhuFamilyUiContext } from '@/lib/sindhu/family-ui-contract';
 import { speakFamilyVoice, beginSpeakerEnrollment, beginSpeakerVerification, getSpeakerStatus } from '../services/sindhu-voice';
 import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-intents';
 import { loadOrCreateXasiPrimaryUser, type XasiPrimaryUser } from '@/lib/xasi/primary-user';
+import { beginXasiServerLogin } from '@/lib/xasi/server-auth';
+import { getSessionToken } from '@/lib/_core/auth';
+import { apiCall } from '@/lib/_core/api';
 
 const purple = '#7655E9';
 
@@ -23,6 +26,7 @@ export default function HomeScreen() {
   const accessProfile = useSindhuAccessProfile();
   const [familyUiContext, setFamilyUiContext] = useState<SindhuFamilyUiContext | null>(null);
   const [primaryUser, setPrimaryUser] = useState<XasiPrimaryUser | null>(null);
+  const [serverAuthState, setServerAuthState] = useState('சர்வர் நிலை சரிபார்க்கப்படவில்லை');
 
   useEffect(() => {
     let active = true;
@@ -137,6 +141,10 @@ export default function HomeScreen() {
               நான் XASI. உங்களுக்கு இன்று என்ன உதவி செய்ய வேண்டும்?
             </Text>
             <Text style={styles.tagline}>உங்கள் அன்பான AI துணை</Text>
+            <Text style={styles.messageDesc}>{serverAuthState}</Text>
+            <Pressable onPress={() => { void beginXasiServerLogin().catch(error => Alert.alert('XASI உள்நுழைவு', error instanceof Error ? error.message : 'OAuth அமைப்பு கிடைக்கவில்லை.')); }} style={{marginTop:14,paddingVertical:12,paddingHorizontal:18,borderRadius:14,backgroundColor:purple}}>
+              <Text style={{color:'#FFFFFF',fontWeight:'800'}}>சர்வர் கணக்கை இணைக்கவும்</Text>
+            </Pressable>
           </View>
 
           <View style={styles.messageBox}>
