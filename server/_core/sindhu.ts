@@ -48,8 +48,9 @@ function getLlmConfig() {
       model: ENV.sindhuLlmModel || undefined,
     };
   }
-  if (!ENV.manusApiUrl || !ENV.manusApiKey) return null;
-  return { baseUrl: ENV.manusApiUrl, apiKey: ENV.manusApiKey, model: undefined };
+  // Sindhu uses its own OpenAI-compatible provider configuration.
+  // Do not silently fall back to Manus credentials or endpoints.
+  return null;
 }
 
 function getSttConfig() {
@@ -61,8 +62,8 @@ function getSttConfig() {
       model: ENV.sindhuSttModel || "whisper-1",
     };
   }
-  if (!ENV.manusApiUrl || !ENV.manusApiKey) return null;
-  return { baseUrl: ENV.manusApiUrl, apiKey: ENV.manusApiKey, model: "whisper-1" };
+  // Speech transcription also uses Sindhu-owned provider configuration only.
+  return null;
 }
 
 async function requireSignedIn(req: Request, res: Response): Promise<boolean> {
@@ -76,6 +77,27 @@ async function requireSignedIn(req: Request, res: Response): Promise<boolean> {
 }
 
 export function registerSindhuRoutes(app: Express) {
+  // Public diagnostics: never expose provider URLs, API keys, or secret values.
+  app.get("/api/sindhu/health", (_req, res) => {
+    const llmConfigured = Boolean(ENV.sindhuLlmBaseUrl && ENV.sindhuLlmApiKey);
+    const sttConfigured = Boolean(ENV.sindhuSttBaseUrl && ENV.sindhuSttApiKey);
+    res.json({
+      ok: true,
+      service: "sindhu-backend",
+      ai: {
+        onlineConfigured: llmConfigured,
+        modelConfigured: Boolean(ENV.sindhuLlmModel),
+      },
+      speech: {
+        transcriptionConfigured: sttConfigured,
+        modelConfigured: Boolean(ENV.sindhuSttModel),
+      },
+      hybrid: {
+        onlineProvider: "sindhu-owned-openai-compatible-endpoint",
+        offlineTextModel: "not-integrated",
+      },
+    });
+  });
   app.post("/api/sindhu/chat", takeRateLimit, async (req, res) => {
     if (!(await requireSignedIn(req, res))) return;
 
