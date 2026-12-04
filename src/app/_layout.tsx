@@ -1,12 +1,53 @@
 import { useEffect } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, Pressable, Text, View } from 'react-native';
 import AppTabs from '@/components/app-tabs';
 
 // Open the Home tab as the app's initial route.
 export const unstable_settings = {
   initialRouteName: 'index',
 };
+
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        justifyContent: 'center',
+        padding: 24,
+        backgroundColor: '#F8F6FF',
+      }}
+    >
+      <Text style={{ color: '#201A3B', fontSize: 21, fontWeight: '800' }}>
+        சிந்து திறக்க முடியவில்லை
+      </Text>
+      <Text selectable style={{ color: '#655B83', marginTop: 12 }}>
+        {error.message}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={retry}
+        style={{
+          marginTop: 20,
+          padding: 14,
+          borderRadius: 12,
+          backgroundColor: '#7655E9',
+          alignItems: 'center',
+        }}
+      >
+        <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>
+          மீண்டும் முயற்சி
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
