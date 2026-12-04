@@ -65,6 +65,19 @@ function buildUserResponse(
 }
 
 export function registerOAuthRoutes(app: Express) {
+  // Safe diagnostics only: never return secret values or OAuth credentials.
+  app.get("/api/auth/status", (_req: Request, res: Response) => {
+    res.json({
+      oauthServerConfigured: Boolean(process.env.MANUS_OAUTH_API_URL || process.env.OAUTH_SERVER_URL),
+      appIdConfigured: Boolean(process.env.MANUS_PROJECT_ID || process.env.VITE_APP_ID),
+      sessionSecretConfigured: Boolean(process.env.MANUS_JWT_SECRET || process.env.JWT_SECRET),
+      ownerConfigured: Boolean(process.env.OWNER_OPEN_ID),
+      databaseConfigured: Boolean(process.env.DATABASE_URL),
+      mobileOAuthEndpoint: true,
+      authenticatedUserEndpoint: true,
+    });
+  });
+
   app.get("/api/oauth/callback", async (req: Request, res: Response) => {
     const code = getQueryParam(req, "code");
     const state = getQueryParam(req, "state");
