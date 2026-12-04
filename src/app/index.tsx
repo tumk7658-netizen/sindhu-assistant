@@ -17,6 +17,7 @@ import { loadOrCreateXasiPrimaryUser, type XasiPrimaryUser } from '@/lib/xasi/pr
 import { beginXasiServerLogin } from '@/lib/xasi/server-auth';
 import { getSessionToken } from '@/lib/_core/auth';
 import { apiCall } from '@/lib/_core/api';
+import { getApiBaseUrl } from '@/constants/oauth';
 
 const purple = '#7655E9';
 
