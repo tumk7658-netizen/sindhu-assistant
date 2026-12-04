@@ -94,7 +94,7 @@ export function registerOAuthRoutes(app: Express) {
       const userInfo = await sdk.getUserInfo(tokenResponse.accessToken);
       await syncUser(userInfo);
       const sessionToken = await sdk.createSessionToken(userInfo.openId!, {
-        name: userInfo.name || "",
+        name: userInfo.name || userInfo.openId!,
         expiresInMs: ONE_YEAR_MS,
       });
 
