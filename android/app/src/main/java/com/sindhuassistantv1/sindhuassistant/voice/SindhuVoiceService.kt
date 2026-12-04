@@ -187,7 +187,18 @@ class SindhuVoiceService : Service() {
         val mode = prefs.getString("SINDHU_SPEAKER_MODE", "") ?: ""
         if (mode != "enroll" && mode != "verify") return
 
+        // Legacy preference-driven enrollment is intentionally disabled.
+        // Enrollment is accepted only through requestSpeakerAction(), whose caller
+        // performs Master authorization and receives the Promise result.
         prefs.edit().putString("SINDHU_SPEAKER_MODE", "").apply()
+        if (mode == "enroll") {
+            prefs.edit()
+                .putString("SINDHU_SPEAKER_STATUS", "master_reauth_required")
+                .remove("SINDHU_SPEAKER_SCORE")
+                .apply()
+            Log.w(TAG, "Blocked legacy preference-based speaker enrollment")
+            return
+        }
 
         try {
             val verifier = SindhuSpeakerVerifier(assets)
