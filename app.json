@@ -9,8 +9,9 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFF1F5",
-        "foregroundImage": "./assets/images/android-icon-foreground.png"
+        "backgroundColor": "#080C20",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.sindhuassistantv1.sindhuassistant",
@@ -24,16 +25,16 @@
       ]
     },
     "plugins": [
-      "expo-router",
-      "expo-audio",
-      "expo-secure-store",
-      "expo-notifications",
       [
-        "expo-location",
+        "expo-splash-screen",
         {
-          "isAndroidForegroundServiceEnabled": true,
-          "isAndroidBackgroundLocationEnabled": true,
-          "isIosBackgroundLocationEnabled": true
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#080C20",
+          "dark": {
+            "backgroundColor": "#080C20"
+          }
         }
       ]
     ],
