@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "சிந்து EA Assistant",
-    "slug": "sindhu-assistant",
+    "name": "XASI",
+    "slug": "xasi-assistant",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -9,8 +9,9 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFF1F5",
-        "foregroundImage": "./assets/images/android-icon-foreground.png"
+        "backgroundColor": "#080C20",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.sindhuassistantv1.sindhuassistant",
@@ -34,6 +35,18 @@
           "isAndroidForegroundServiceEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isIosBackgroundLocationEnabled": true
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#080C20",
+          "dark": {
+            "backgroundColor": "#080C20"
+          }
         }
       ]
     ],

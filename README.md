@@ -1,4 +1,8 @@
-# Welcome to your Expo app 👋
+# XASI
+
+XASI is a hybrid personal AI assistant for Android, designed to use online AI when connected and on-device AI capabilities when offline.
+
+
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 

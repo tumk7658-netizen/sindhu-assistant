@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "re
 import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { NativeModules, Platform } from "react-native";
+import { loadOrCreateXasiPrimaryUser, type XasiPrimaryUser } from "@/lib/xasi/primary-user";
 
 type Preferences = { language: "ta" | "en"; readAloud: boolean; emergencyPhraseEnabled: boolean; theme: "system" | "light" | "dark" };
 const KEY = "sindhu.settings.v1";
@@ -37,11 +38,14 @@ export default function SettingsScreen() {
  const router = useRouter();
  const [prefs,setPrefs]=useState<Preferences>(DEFAULTS);
  const [loaded,setLoaded]=useState(false);
+ const [primaryUser,setPrimaryUser]=useState<XasiPrimaryUser|null>(null);
+ useEffect(()=>{let active=true;void loadOrCreateXasiPrimaryUser().then(profile=>{if(active)setPrimaryUser(profile);}).catch(()=>{});return()=>{active=false;};},[]);
  useEffect(()=>{let active=true; SecureStore.getItemAsync(KEY).then(raw=>{if(!active)return;if(raw){try{setPrefs({...DEFAULTS,...JSON.parse(raw)});}catch{setPrefs(DEFAULTS);}}setLoaded(true);}).catch(()=>setLoaded(true));return()=>{active=false;};},[]);
  const update=async(patch:Partial<Preferences>)=>{const next={...prefs,...patch};setPrefs(next);try{await SecureStore.setItemAsync(KEY,JSON.stringify(next));}catch{Alert.alert("சிந்து","அமைப்புகளைச் சேமிக்க முடியவில்லை.");}};
  const checks=[["Android Native",Platform.OS==="android"?"Android சூழல்":"Android சாதனம் தேவை"],["Voice Module",NativeModules.SindhuVoice?"Native module பதிவு உள்ளது":"Native module கிடைக்கவில்லை"],["Biometric Module",NativeModules.SindhuBiometricModule?"Module பதிவு உள்ளது":"Module கிடைக்கவில்லை"],["Device Module",NativeModules.SindhuDeviceModule?"Module பதிவு உள்ளது":"Module கிடைக்கவில்லை"],["Preferences",loaded?"ஏற்றப்பட்டது":"ஏற்றப்படுகிறது"]] as const;
  return <ScrollView style={s.page} contentContainerStyle={s.content}>
- <Text style={s.title}>SINDHU Settings</Text><Text style={s.sub}>அமைப்புகள் சாதனத்தில் பாதுகாப்பாகச் சேமிக்கப்படும்.</Text>
+ <Text style={s.title}>XASI Settings</Text><Text style={s.sub}>அமைப்புகள் சாதனத்தில் பாதுகாப்பாகச் சேமிக்கப்படும்.</Text>
+ <View style={s.card}><Text style={s.heading}>Primary User</Text><Text style={s.label}>பெயர்: {primaryUser?.displayName ?? "ஏற்றப்படுகிறது..."}</Text><Text style={s.note}>இந்தச் சாதனத்தின் முதல் பயனர் சுயவிவரம் Secure Storage-ல் சேமிக்கப்பட்டுள்ளது. இது தனிப்பயனாக்கத்திற்கானது; Server Master அனுமதியை வழங்காது.</Text></View>
  <View style={s.card}><Text style={s.heading}>அடிப்படை அமைப்புகள்</Text><Text style={s.label}>மொழி</Text><View style={s.pills}><Text onPress={()=>void update({language:"ta"})} style={[s.pill,prefs.language==="ta"&&s.selected]}>தமிழ்</Text><Text onPress={()=>void update({language:"en"})} style={[s.pill,prefs.language==="en"&&s.selected]}>English</Text></View>
  <View style={s.line}><Text style={s.label}>குரல் பதில் (Read Aloud)</Text><Switch value={prefs.readAloud} onValueChange={v=>void update({readAloud:v})}/></View>
  <View style={s.line}><Text style={s.label}>Emergency Phrase</Text><Switch value={prefs.emergencyPhraseEnabled} onValueChange={v=>void update({emergencyPhraseEnabled:v})}/></View>
@@ -50,6 +54,6 @@ export default function SettingsScreen() {
  <View style={s.card}><Text style={s.heading}>System Diagnostics</Text>{checks.map(([name,value])=><View key={name} style={s.statusLine}><Text style={s.label}>{name}</Text><Text style={s.value}>{value}</Text></View>)}<Text style={s.note}>இவை module பதிவு / அமைப்பு நிலை மட்டுமே. உண்மையான மைக், GPS, AI, பாதுகாப்பு, APK செயல்பாட்டைச் சாதனத்தில் தனியாகச் சோதிக்க வேண்டும்.</Text></View>
  <View style={s.card}><Text style={s.heading}>Voice Assistant Test</Text><Text style={s.note}>மைக், தமிழ் பேச்சு அடையாளம், AI பதில் மற்றும் குரல் வெளியீட்டைச் சோதிக்கவும்.</Text><Pressable onPress={()=>router.push("/voice-diagnostics")} style={{backgroundColor:"#7655E9",padding:13,borderRadius:12,alignItems:"center",marginTop:12}}><Text style={{color:"#FFFFFF",fontWeight:"800"}}>குரல் சோதனையைத் திற</Text></Pressable></View>
  <View style={s.card}><Text style={s.heading}>23 வசதிகளின் ஆய்வு நிலை</Text>{rows.map(([name,desc,state],i)=><View key={name} style={s.row}><Text style={s.num}>{i+1}.</Text><View style={{flex:1}}><Text style={s.rowTitle}>{name} — {desc}</Text><Text style={s.note}>{state}</Text></View></View>)}</View>
- <Text style={s.footer}>SINDHU EA • SETTINGS</Text></ScrollView>;
+ <Text style={s.footer}>XASI • SETTINGS</Text></ScrollView>;
 }
 const s=StyleSheet.create({page:{flex:1,backgroundColor:"#F8F6FF"},content:{padding:16,paddingBottom:36},title:{fontSize:25,fontWeight:"800",color:"#201A3B"},sub:{fontSize:12,color:"#77738B",marginTop:5,marginBottom:16},card:{backgroundColor:"#FFFFFF",borderRadius:17,padding:16,marginBottom:14,borderWidth:1,borderColor:"#EEE9FA"},heading:{fontSize:17,fontWeight:"800",color:"#51427D",marginBottom:13},label:{fontSize:13,fontWeight:"600",color:"#30294B",flex:1},line:{flexDirection:"row",alignItems:"center",paddingVertical:9,borderBottomWidth:1,borderBottomColor:"#F0EDF7"},pills:{flexDirection:"row",gap:8,marginVertical:9,flexWrap:"wrap"},pill:{paddingHorizontal:13,paddingVertical:8,borderRadius:18,backgroundColor:"#F0ECFF",color:"#51427D",overflow:"hidden",fontSize:12,fontWeight:"700"},selected:{backgroundColor:"#7655E9",color:"#FFFFFF"},note:{fontSize:11,color:"#817B94",lineHeight:17,marginTop:5},statusLine:{flexDirection:"row",justifyContent:"space-between",paddingVertical:8,borderBottomWidth:1,borderBottomColor:"#F0EDF7"},value:{fontSize:11,color:"#655B83",textAlign:"right",flex:1},row:{flexDirection:"row",gap:8,paddingVertical:9,borderBottomWidth:1,borderBottomColor:"#F0EDF7"},num:{fontSize:12,fontWeight:"800",color:"#7655E9",width:20},rowTitle:{fontSize:12,fontWeight:"700",color:"#30294B"},footer:{textAlign:"center",fontSize:10,letterSpacing:2,color:"#AAA3BC",marginTop:8}});
