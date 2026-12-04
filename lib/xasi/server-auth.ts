@@ -1,7 +1,8 @@
 import * as Linking from "expo-linking";
 import { startOAuthLogin } from "@/constants/oauth";
 import { exchangeOAuthCode } from "@/lib/_core/api";
-import { setSessionToken, setUserInfo, type User } from "@/lib/_core/auth";
+import { clearUserInfo, removeSessionToken, setSessionToken, setUserInfo, type User } from "@/lib/_core/auth";
+import { getMe } from "@/lib/_core/api";
 
 let callbackInFlight = false;
 
@@ -35,6 +36,12 @@ export async function handleXasiOAuthCallback(url: string): Promise<boolean> {
       lastSignedIn: new Date(result.user.lastSignedIn ?? Date.now()),
     };
     await setUserInfo(user);
+    const verified = await getMe();
+    if (!verified || verified.openId !== user.openId) {
+      await removeSessionToken();
+      await clearUserInfo();
+      throw new Error("Server session verification failed after OAuth sign-in.");
+    }
     return true;
   } finally {
     callbackInFlight = false;
