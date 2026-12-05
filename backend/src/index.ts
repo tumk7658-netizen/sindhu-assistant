@@ -2,9 +2,12 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import { resolve } from "node:path";
 import { config } from "./config.js";
 import { pool } from "./db.js";
 import { authRouter } from "./auth.js";
+import { portalRouter } from "./portal.js";
+import { oauthRouter } from "./oauth.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -19,6 +22,8 @@ app.use(cors({
 }));
 app.use(express.json({ limit: "32kb" }));
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
+app.use("/portal", rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false }));
+app.get("/login", (_req, res) => res.sendFile(resolve("portal/index.html")));
 app.get("/health", async (_req, res) => {
   try {
     await pool.query("SELECT 1");
@@ -28,6 +33,8 @@ app.get("/health", async (_req, res) => {
   }
 });
 app.use("/api/auth", authRouter);
+app.use("/portal", portalRouter);
+app.use("/oauth", oauthRouter);
 app.use((_req, res) => res.status(404).json({ error: "Not found" }));
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error("Request failed", error instanceof Error ? error.message : "unknown error");
