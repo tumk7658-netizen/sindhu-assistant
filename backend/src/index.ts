@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -14,7 +15,7 @@ app.disable("x-powered-by");
 app.use(helmet());
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || config.corsOrigins.length === 0 || config.corsOrigins.includes(origin)) return callback(null, true);
+    if (!origin || config.corsOrigins.includes(origin)) return callback(null, true);
     return callback(new Error("Origin is not allowed"));
   },
   methods: ["GET", "POST"],
