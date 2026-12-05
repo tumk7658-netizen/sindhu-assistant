@@ -13,6 +13,18 @@ Before running **Actions → XASI Signed Direct APK Release → Run workflow**, 
 
 Never commit the keystore, passwords, or base64 keystore data to Git. Keep a secure offline backup of the keystore and passwords. If this signing key is lost, future APKs cannot update installations signed with it.
 
+## Required GitHub Actions repository variables
+
+Configure these non-secret values under **Settings → Secrets and variables → Actions → Variables**:
+
+- `EXPO_PUBLIC_API_BASE_URL`: deployed XASI API base URL (must use HTTPS).
+- `EXPO_PUBLIC_OAUTH_PORTAL_URL`: OAuth portal base URL (must use HTTPS).
+- `EXPO_PUBLIC_OAUTH_SERVER_URL`: OAuth/authentication server base URL (must use HTTPS).
+- `EXPO_PUBLIC_APP_ID`: XASI application ID registered with the OAuth service.
+- `EXPO_PUBLIC_OWNER_OPEN_ID` and `EXPO_PUBLIC_OWNER_NAME`: optional first-owner display/bootstrap values, if the project configuration requires them.
+
+The release workflow intentionally stops if the API URL, OAuth portal URL, OAuth server URL, or app ID is missing. It does not publish an APK with a nonfunctional native backend URL.
+
 ## Create a signing key on a trusted computer
 
 Use Java 17 or later's `keytool` to create a long-lived key. Choose a strong unique password and keep it private:
@@ -34,7 +46,7 @@ Add the resulting value and the three passwords/alias as the four GitHub Actions
 2. Open the repository's Actions tab.
 3. Select **XASI Signed Direct APK Release**.
 4. Choose branch `release/xasi-direct-apk-20261205` and run the workflow.
-5. The workflow builds the release APK, verifies its signature and package metadata, calculates SHA-256, and publishes GitHub Release `xasi-v1.0.1`.
+5. The workflow validates the public service variables, builds the release APK, verifies its signature and package metadata, calculates SHA-256, and publishes GitHub Release `xasi-v1.0.1`.
 
 The release workflow is manual by design; it will stop before building if any required signing secret is missing.
 
