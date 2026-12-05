@@ -70,6 +70,25 @@ jobs:
             echo "No separately approved XASI icon file found; using artwork currently committed in this branch."
           fi
 
+      - name: Validate public XASI service configuration
+        shell: bash
+        env:
+          API_BASE_URL: ${{ vars.EXPO_PUBLIC_API_BASE_URL }}
+          OAUTH_PORTAL_URL: ${{ vars.EXPO_PUBLIC_OAUTH_PORTAL_URL }}
+          OAUTH_SERVER_URL: ${{ vars.EXPO_PUBLIC_OAUTH_SERVER_URL }}
+          APP_ID: ${{ vars.EXPO_PUBLIC_APP_ID }}
+        run: |
+          set -euo pipefail
+          for name in API_BASE_URL OAUTH_PORTAL_URL OAUTH_SERVER_URL APP_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required GitHub Actions variable for ${name}. Configure the matching EXPO_PUBLIC_* repository variable before releasing."
+              exit 1
+            fi
+          done
+          case "$API_BASE_URL" in https://*) ;; *) echo "::error::EXPO_PUBLIC_API_BASE_URL must use HTTPS."; exit 1 ;; esac
+          case "$OAUTH_PORTAL_URL" in https://*) ;; *) echo "::error::EXPO_PUBLIC_OAUTH_PORTAL_URL must use HTTPS."; exit 1 ;; esac
+          case "$OAUTH_SERVER_URL" in https://*) ;; *) echo "::error::EXPO_PUBLIC_OAUTH_SERVER_URL must use HTTPS."; exit 1 ;; esac
+
       - name: Restore private Android release keystore
         shell: bash
         env:
@@ -87,6 +106,12 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPO_PUBLIC_API_BASE_URL: ${{ vars.EXPO_PUBLIC_API_BASE_URL }}
+          EXPO_PUBLIC_OAUTH_PORTAL_URL: ${{ vars.EXPO_PUBLIC_OAUTH_PORTAL_URL }}
+          EXPO_PUBLIC_OAUTH_SERVER_URL: ${{ vars.EXPO_PUBLIC_OAUTH_SERVER_URL }}
+          EXPO_PUBLIC_APP_ID: ${{ vars.EXPO_PUBLIC_APP_ID }}
+          EXPO_PUBLIC_OWNER_OPEN_ID: ${{ vars.EXPO_PUBLIC_OWNER_OPEN_ID }}
+          EXPO_PUBLIC_OWNER_NAME: ${{ vars.EXPO_PUBLIC_OWNER_NAME }}
         run: |
           cd android
           chmod +x gradlew
@@ -98,7 +123,7 @@ jobs:
           set -euo pipefail
           APK="$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
-          apksigner verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -E "^(package:|application-label:)"
           sha256sum "$APK" | tee "$RUNNER_TEMP/xasi-apk-sha256.txt"
           cp "$APK" "$RUNNER_TEMP/XASI-v1.0.1-release.apk"
