@@ -3,6 +3,9 @@ on:
   push:
     branches:
       - master
+  pull_request:
+    branches:
+      - master
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +38,14 @@ jobs:
         run: sdkmanager --channel=3 "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Prepare XASI launcher assets when approved artwork is present
+        run: |
+          if [ -f assets/images/xasi-approved-icon.png ]; then
+            python -m pip install --user Pillow
+            python scripts/generate-xasi-icons.py
+          else
+            echo "Approved XASI icon PNG not present yet; retaining current launcher artwork."
+          fi
       - name: Build APK
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease
       - name: Remove previous APK build artifacts

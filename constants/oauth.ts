@@ -17,7 +17,7 @@ const env = {
   ownerId: process.env.EXPO_PUBLIC_OWNER_OPEN_ID ?? "",
   ownerName: process.env.EXPO_PUBLIC_OWNER_NAME ?? "",
   apiBaseUrl: extra.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
-  deepLinkScheme: schemeFromBundleId,
+  deepLinkScheme: Constants.expoConfig?.scheme ?? "sindhuassistant",
 };
 
 export const OAUTH_PORTAL_URL = env.portal;
@@ -33,22 +33,27 @@ export const API_BASE_URL = env.apiBaseUrl;
  * URL pattern: https://PORT-sandboxid.region.domain
  */
 export function getApiBaseUrl(): string {
-  // If API_BASE_URL is set, use it
-  if (API_BASE_URL) {
-    return API_BASE_URL.replace(/\/$/, "");
+  if (API_BASE_URL.trim()) {
+    return API_BASE_URL.trim().replace(/\/+$/, "");
   }
 
-  // On web, derive from current hostname by replacing port 8081 with 3000
+  // On web, derive from the paired preview hostname.
   if (ReactNative.Platform.OS === "web" && typeof window !== "undefined" && window.location) {
     const { protocol, hostname } = window.location;
-    // Pattern: 8081-sandboxid.region.domain -> 3000-sandboxid.region.domain
     const apiHostname = hostname.replace(/^8081-/, "3000-");
     if (apiHostname !== hostname) {
       return `${protocol}//${apiHostname}`;
     }
   }
 
-  // Fallback to empty (will use relative URL)
+  // Native fetch does not support relative API URLs. Fail clearly instead of
+  // attempting requests such as "/api/sindhu/chat" that cannot reach the backend.
+  if (ReactNative.Platform.OS !== "web") {
+    throw new Error(
+      "Sindhu AI server URL is missing. Set the GitHub Actions variable EXPO_PUBLIC_API_BASE_URL to the deployed backend URL, then rebuild the APK.",
+    );
+  }
+
   return "";
 }
 

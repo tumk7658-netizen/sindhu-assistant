@@ -1,0 +1,149 @@
+name: XASI Signed Direct APK Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xasi-direct-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish signed XASI APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate release signing secrets
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required GitHub Actions secret for ${name}. Configure all four ANDROID_* secrets before running this workflow."
+              exit 1
+            fi
+          done
+
+      - name: Checkout XASI source
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --channel=3 "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
+
+      - name: Install JavaScript dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Prepare approved XASI launcher artwork when supplied
+        run: |
+          if [ -f assets/images/xasi-approved-icon.png ]; then
+            python -m pip install --user Pillow
+            python scripts/generate-xasi-icons.py
+          else
+            echo "No separately approved XASI icon file found; using artwork currently committed in this branch."
+          fi
+
+      - name: Validate public XASI service configuration
+        shell: bash
+        env:
+          API_BASE_URL: ${{ vars.EXPO_PUBLIC_API_BASE_URL }}
+          OAUTH_PORTAL_URL: ${{ vars.EXPO_PUBLIC_OAUTH_PORTAL_URL }}
+          OAUTH_SERVER_URL: ${{ vars.EXPO_PUBLIC_OAUTH_SERVER_URL }}
+          APP_ID: ${{ vars.EXPO_PUBLIC_APP_ID }}
+        run: |
+          set -euo pipefail
+          for name in API_BASE_URL OAUTH_PORTAL_URL OAUTH_SERVER_URL APP_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required GitHub Actions variable for ${name}. Configure the matching EXPO_PUBLIC_* repository variable before releasing."
+              exit 1
+            fi
+          done
+          case "$API_BASE_URL" in https://*) ;; *) echo "::error::EXPO_PUBLIC_API_BASE_URL must use HTTPS."; exit 1 ;; esac
+          case "$OAUTH_PORTAL_URL" in https://*) ;; *) echo "::error::EXPO_PUBLIC_OAUTH_PORTAL_URL must use HTTPS."; exit 1 ;; esac
+          case "$OAUTH_SERVER_URL" in https://*) ;; *) echo "::error::EXPO_PUBLIC_OAUTH_SERVER_URL must use HTTPS."; exit 1 ;; esac
+
+      - name: Restore private Android release keystore
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/xasi-release.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPO_PUBLIC_API_BASE_URL: ${{ vars.EXPO_PUBLIC_API_BASE_URL }}
+          EXPO_PUBLIC_OAUTH_PORTAL_URL: ${{ vars.EXPO_PUBLIC_OAUTH_PORTAL_URL }}
+          EXPO_PUBLIC_OAUTH_SERVER_URL: ${{ vars.EXPO_PUBLIC_OAUTH_SERVER_URL }}
+          EXPO_PUBLIC_APP_ID: ${{ vars.EXPO_PUBLIC_APP_ID }}
+          EXPO_PUBLIC_OWNER_OPEN_ID: ${{ vars.EXPO_PUBLIC_OWNER_OPEN_ID }}
+          EXPO_PUBLIC_OWNER_NAME: ${{ vars.EXPO_PUBLIC_OWNER_NAME }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon clean assembleRelease
+
+      - name: Verify APK signature and package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -E "^(package:|application-label:)"
+          sha256sum "$APK" | tee "$RUNNER_TEMP/xasi-apk-sha256.txt"
+          cp "$APK" "$RUNNER_TEMP/XASI-v1.0.1-release.apk"
+
+      - name: Publish GitHub Release with direct APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: xasi-v1.0.1
+          target_commitish: ${{ github.sha }}
+          name: XASI v1.0.1
+          body: |
+            XASI Android direct-install release.
+
+            - Version: 1.0.1 (versionCode 2)
+            - Distribution: signed APK for direct installation
+            - Package ID remains com.sindhuassistantv1.sindhuassistant to preserve upgrade compatibility.
+            - APK signature is verified during the release workflow.
+            - SHA-256 checksum is attached for integrity verification.
+          files: |
+            ${{ runner.temp }}/XASI-v1.0.1-release.apk
+            ${{ runner.temp }}/xasi-apk-sha256.txt
+          fail_on_unmatched_files: true
+          make_latest: true

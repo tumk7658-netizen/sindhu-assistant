@@ -1,4 +1,7 @@
 import { useEffect } from 'react';
+import { Alert } from 'react-native';
+import * as Linking from 'expo-linking';
+import { handleXasiOAuthCallback } from '@/lib/xasi/server-auth';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { useColorScheme, Pressable, Text, View } from 'react-native';
 import AppTabs from '@/components/app-tabs';
@@ -51,6 +54,21 @@ export function ErrorBoundary({
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+
+  useEffect(() => {
+    let active = true;
+    const processUrl = async (url: string) => {
+      try {
+        const ok = await handleXasiOAuthCallback(url);
+        if (active && ok) Alert.alert('XASI', 'சர்வர் உள்நுழைவு வெற்றிகரமாக இணைக்கப்பட்டது.');
+      } catch (error) {
+        if (active) Alert.alert('XASI உள்நுழைவு தோல்வி', error instanceof Error ? error.message : 'மீண்டும் முயற்சிக்கவும்.');
+      }
+    };
+    const subscription = Linking.addEventListener('url', ({ url }) => { void processUrl(url); });
+    void Linking.getInitialURL().then(url => { if (url) void processUrl(url); });
+    return () => { active = false; subscription.remove(); };
+  }, []);
 
   // Load background task modules only after the root React tree has mounted.
   // A native TaskManager initialization error must not block Home navigation.

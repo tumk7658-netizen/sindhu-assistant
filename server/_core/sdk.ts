@@ -277,7 +277,10 @@ class SDKServer {
       lastSignedIn: signedInAt,
     });
 
-    return user;
+    // Re-read after upsert so OWNER_OPEN_ID promotion to admin is reflected
+    // in the very first authenticated response, not only on the next request.
+    const refreshedUser = await db.getUserByOpenId(user.openId);
+    return refreshedUser ?? user;
   }
 }
 

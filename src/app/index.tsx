@@ -13,6 +13,11 @@ import { loadSindhuFamilyUiContext } from '@/lib/sindhu/family-ui-controller';
 import type { SindhuFamilyUiContext } from '@/lib/sindhu/family-ui-contract';
 import { speakFamilyVoice, beginSpeakerEnrollment, beginSpeakerVerification, getSpeakerStatus } from '../services/sindhu-voice';
 import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-intents';
+import { loadOrCreateXasiPrimaryUser, type XasiPrimaryUser } from '@/lib/xasi/primary-user';
+import { beginXasiServerLogin } from '@/lib/xasi/server-auth';
+import { getSessionToken } from '@/lib/_core/auth';
+import { apiCall } from '@/lib/_core/api';
+import { getApiBaseUrl } from '@/constants/oauth';
 
 const purple = '#7655E9';
 
@@ -21,6 +26,16 @@ export default function HomeScreen() {
   const submitText = assistant.submitText;
   const accessProfile = useSindhuAccessProfile();
   const [familyUiContext, setFamilyUiContext] = useState<SindhuFamilyUiContext | null>(null);
+  const [primaryUser, setPrimaryUser] = useState<XasiPrimaryUser | null>(null);
+  const [serverAuthState, setServerAuthState] = useState('சர்வர் நிலை சரிபார்க்கப்படவில்லை');
+
+  useEffect(() => {
+    let active = true;
+    void loadOrCreateXasiPrimaryUser()
+      .then(profile => { if (active) setPrimaryUser(profile); })
+      .catch(error => console.warn('[XASI_PRIMARY_USER_INIT_FAILED]', error));
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -106,8 +121,8 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <Text style={styles.logo}>✿</Text>
           <View style={{flex: 1}}>
-            <Text style={styles.brand}>சிந்து</Text>
-            <Text style={styles.brandSub}>EA ASSISTANT</Text>
+            <Text style={styles.brand}>XASI</Text>
+            <Text style={styles.brandSub}>PERSONAL AI ASSISTANT</Text>
           </View>
           <View style={styles.status}>
             <View style={styles.dot}/>
@@ -121,19 +136,23 @@ export default function HomeScreen() {
               <Text style={styles.orbText}>✿</Text>
             </View>
             <Text style={styles.welcome}>
-              {accessProfile.isMaster ? 'வணக்கம் பாபு!' : 'வணக்கம்!'}
+              {primaryUser ? `வணக்கம் ${primaryUser.displayName}!` : 'வணக்கம்!'}
             </Text>
             <Text style={styles.intro}>
-              நான் சிந்து. உங்களுக்கு இன்று என்ன உதவி செய்ய வேண்டும்?
+              நான் XASI. உங்களுக்கு இன்று என்ன உதவி செய்ய வேண்டும்?
             </Text>
             <Text style={styles.tagline}>உங்கள் அன்பான AI துணை</Text>
+            <Text style={styles.messageDesc}>{serverAuthState}</Text>
+            <Pressable onPress={() => { void beginXasiServerLogin().catch(error => Alert.alert('XASI உள்நுழைவு', error instanceof Error ? error.message : 'OAuth அமைப்பு கிடைக்கவில்லை.')); }} style={{marginTop:14,paddingVertical:12,paddingHorizontal:18,borderRadius:14,backgroundColor:purple}}>
+              <Text style={{color:'#FFFFFF',fontWeight:'800'}}>சர்வர் கணக்கை இணைக்கவும்</Text>
+            </Pressable>
           </View>
 
           <View style={styles.messageBox}>
-            <Text style={styles.messageTitle}>சிந்து உரையாடல்</Text>
+            <Text style={styles.messageTitle}>XASI உரையாடல்</Text>
             {assistant.messages.slice(-6).map((item) => (
               <Text key={item.id} style={styles.messageDesc}>
-                {item.role === "user" ? "நீங்கள்: " : "சிந்து: "}{item.text}
+                {item.role === "user" ? "நீங்கள்: " : "XASI: "}{item.text}
               </Text>
             ))}
             {assistant.error ? <Text style={styles.messageDesc}>{assistant.error}</Text> : null}
@@ -166,7 +185,7 @@ export default function HomeScreen() {
                 <Text style={[styles.messageTitle,{marginTop:16}]}>Speaker Authentication</Text>
                 <Text style={styles.messageDesc}>நிலை: {speakerStatus}</Text>
                 <View style={{flexDirection:'row',flexWrap:'wrap',gap:14,marginTop:10}}>
-                  <Pressable onPress={async () => { const ok=await startSindhuVoice(); if(ok && await beginSpeakerEnrollment()) setSpeakerStatus('பதிவு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('சிந்து','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>என் குரலைப் பதிவு செய்</Text></Pressable>
+                  <Pressable onPress={async () => { const ok=await startSindhuVoice(); if(ok && await beginSpeakerEnrollment()) setSpeakerStatus('பதிவு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('XASI','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>என் குரலைப் பதிவு செய்</Text></Pressable>
                   <Pressable onPress={async () => { const ok=await startSindhuVoice(); if(ok && await beginSpeakerVerification()) setSpeakerStatus('சரிபார்ப்பு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('சிந்து','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>குரலைச் சரிபார்</Text></Pressable>
                   <Pressable onPress={async () => { const status=await getSpeakerStatus(); const labels:Record<string,string>={enrolled:'குரல் பதிவு முடிந்தது',verified:'குரல் உறுதி செய்யப்பட்டது',rejected:'குரல் பொருந்தவில்லை',not_enrolled:'முதலில் குரலைப் பதிவு செய்யவும்',error:'சரிபார்ப்பில் பிழை',enrolling:'பதிவு நடைபெறுகிறது',verifying:'சரிபார்ப்பு நடைபெறுகிறது',unavailable:'சாதனத்தில் கிடைக்கவில்லை'}; setSpeakerStatus(labels[status]||status); }}><Text style={{color:purple,fontWeight:'700'}}>நிலையைப் புதுப்பி</Text></Pressable>
                 </View>
