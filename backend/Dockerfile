@@ -12,6 +12,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 COPY --from=build /app/dist ./dist
+COPY migrations ./migrations
 COPY portal ./portal
 USER node
 EXPOSE 8080
