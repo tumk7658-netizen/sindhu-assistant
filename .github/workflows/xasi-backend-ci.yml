@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - native/xasi-owned-backend-foundation
+      - feat/xasi-backend-foundation
     paths:
       - "backend/**"
       - ".github/workflows/xasi-backend-ci.yml"
