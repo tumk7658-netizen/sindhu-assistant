@@ -49,3 +49,46 @@ aiRouter.post("/chat", async (req, res) => {
     return res.status(504).json({ error: "XASI AI provider timed out or is unavailable." });
   }
 });
+
+const transcriptionSchema = z.object({
+  audioBase64: z.string().min(16).max(24_000_000),
+  mimeType: z.string().max(100).default("audio/mp4"),
+  language: z.string().max(16).default("ta")
+});
+
+aiRouter.post("/transcribe", async (req, res) => {
+  const auth = req.headers.authorization;
+  if (!auth?.startsWith("Bearer ")) return res.status(401).json({ error: "Sign in to use XASI voice services." });
+  try { await readAccessToken(auth.slice(7).trim()); }
+  catch { return res.status(401).json({ error: "Session expired. Sign in again." }); }
+
+  const parsed = transcriptionSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid audio request." });
+  if (!config.AI_BASE_URL || !config.AI_API_KEY) {
+    return res.status(503).json({ error: "XASI speech provider is not configured yet." });
+  }
+
+  try {
+    const bytes = Buffer.from(parsed.data.audioBase64, "base64");
+    const form = new FormData();
+    form.append("model", config.AI_STT_MODEL);
+    form.append("language", parsed.data.language);
+    form.append("file", new Blob([bytes], { type: parsed.data.mimeType }), "xasi-recording");
+    const response = await fetch(config.AI_BASE_URL.replace(/\/+$/, "") + "/audio/transcriptions", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + config.AI_API_KEY },
+      body: form,
+      signal: AbortSignal.timeout(60000)
+    });
+    if (!response.ok) {
+      console.error("XASI speech provider returned status", response.status);
+      return res.status(502).json({ error: "XASI speech provider request failed." });
+    }
+    const result = await response.json() as { text?: string };
+    if (!result.text?.trim()) return res.status(502).json({ error: "XASI speech provider returned no transcript." });
+    return res.json({ text: result.text.trim(), language: parsed.data.language });
+  } catch (error) {
+    console.error("XASI transcription failed", error instanceof Error ? error.message : "unknown error");
+    return res.status(504).json({ error: "XASI speech provider timed out or is unavailable." });
+  }
+});
