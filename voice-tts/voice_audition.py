@@ -5,7 +5,9 @@ Run from the downloaded Oomni/mithi-v2-flash model directory:
 The output WAVs are for human listening comparison; this script does not rank voices.
 """
 import os
+import sys
 import torch
+sys.path.insert(0, os.getenv("MITHI_MODEL_DIR", "/models/mithi-v2-flash"))
 from run import Mithi
 
 torch.set_num_threads(max(1, min(int(os.getenv("TTS_THREADS", "4")), 4)))
