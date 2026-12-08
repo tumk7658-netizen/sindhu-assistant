@@ -2,9 +2,22 @@ import { Router } from "express";
 import { z } from "zod";
 import { pool } from "./db.js";
 import { config } from "./config.js";
-import { createAccessToken, hashPassword, hashToken, newOpaqueToken, verifyPassword } from "./security.js";
+import { createAccessToken, hashPassword, hashToken, newOpaqueToken, readAccessToken, verifyPassword } from "./security.js";
 
 export const authRouter = Router();
+
+authRouter.get("/me", async (req, res, next) => {
+  try {
+    const header = req.headers.authorization;
+    if (!header?.startsWith("Bearer ")) return res.status(401).json({ error: "Not authenticated." });
+    let identity: { userId: string; email: string };
+    try { identity = await readAccessToken(header.slice(7).trim()); }
+    catch { return res.status(401).json({ error: "Session expired." }); }
+    const result = await pool.query("SELECT id, email FROM users WHERE id = $1 LIMIT 1", [identity.userId]);
+    if (!result.rowCount) return res.status(401).json({ error: "Account no longer exists." });
+    return res.json({ user: { id: result.rows[0].id, email: result.rows[0].email } });
+  } catch (error) { next(error); }
+});
 
 const credentials = z.object({
   email: z.string().trim().email().max(254).transform(v => v.toLowerCase()),
