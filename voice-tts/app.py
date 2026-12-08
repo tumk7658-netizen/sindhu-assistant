@@ -1,6 +1,7 @@
 import hmac
 import io
 import os
+import sys
 from functools import lru_cache
 
 import numpy as np
@@ -25,8 +26,9 @@ class SynthesisRequest(BaseModel):
 
 @lru_cache(maxsize=1)
 def load_model():
+    sys.path.insert(0, MODEL_DIR)
     from run import Mithi
-    return Mithi(model_dir=MODEL_DIR, device="cpu")
+    return Mithi(device="cpu")
 
 
 @app.get("/health")
