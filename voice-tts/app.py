@@ -36,6 +36,17 @@ def health():
     return {"status": "ok", "model": "mithi-v2-flash", "loaded": load_model.cache_info().currsize > 0}
 
 
+@app.get("/synthesize")
+def synthesize_get(
+    text: str = Field(min_length=1, max_length=4000),
+    language: str = "ta",
+    voice: str = "ahana",
+    authorization: str | None = Header(default=None),
+):
+    payload = SynthesisRequest(text=text, language=language, voice=voice)
+    return synthesize(payload, authorization)
+
+
 @app.post("/synthesize")
 def synthesize(payload: SynthesisRequest, authorization: str | None = Header(default=None)):
     if not VOICE_KEY:
