@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "சிந்து EA Assistant",
+    "name": "XASI Assistant",
     "slug": "sindhu-assistant",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "sindhuassistant",
+    "scheme": "xasi",
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
