@@ -163,7 +163,7 @@ export async function speakXasiWithMithi(text: string, voice: "charvi" | "ahana"
   const query = new URLSearchParams({ text, language: "ta", voice });
   const baseUrl = getApiBaseUrl().replace(/\/+$/, "");
   const url = baseUrl + "/api/sindhu/speak?" + query.toString();
-  xasiMithiPlayer?.remove();
+  xasiMithiPlayer?.release();
   xasiMithiPlayer = createAudioPlayer(
     { uri: url, headers: { Authorization: "Bearer " + token } },
     { downloadFirst: true }
@@ -174,6 +174,6 @@ export async function speakXasiWithMithi(text: string, voice: "charvi" | "ahana"
 export function stopXasiMithiVoice(): void {
   if (!xasiMithiPlayer) return;
   xasiMithiPlayer.pause();
-  xasiMithiPlayer.remove();
+  xasiMithiPlayer.release();
   xasiMithiPlayer = null;
 }
