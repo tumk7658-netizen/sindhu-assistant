@@ -29,7 +29,7 @@ aiRouter.post("/chat", async (req, res) => {
       ...parsed.data.history.map(item => ({ role: item.role, content: item.text })),
       { role: "user", content: parsed.data.message }
     ];
-    const baseUrl = config.AI_BASE_URL.replace(/\\/+$/, "");
+    const baseUrl = config.AI_BASE_URL.replace(/\/+$/, "");
     const response = await fetch(baseUrl + "/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + config.AI_API_KEY },
