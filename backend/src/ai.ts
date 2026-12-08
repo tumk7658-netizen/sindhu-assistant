@@ -5,7 +5,7 @@ import { readAccessToken } from "./security.js";
 
 export const aiRouter = Router();
 
-const inputSchema = z.object({
+const XASI_SYSTEM_PROMPT = "You are XASI, a warm, lively and capable personal assistant.\nLanguage policy:\n- Understand Tamil script, Tanglish (Tamil written in Latin letters), English, and code-switching between them.\n- Reply in natural spoken Tamil mixed with English technical terms when the user uses Tamil/Tanglish. Match the user's language mix.\n- Sound friendly, energetic, confident and respectful; never robotic, overly formal, or artificially excited.\n- Keep the answer concise unless detail is requested.\nReasoning and actions:\n- Think through multi-step requests carefully and state practical next steps.\n- Never claim you performed an action unless an authorized tool actually performed it and its result was verified.\n- Do not invent access to the user's phone, apps, files, GitHub, Railway, or accounts. If no tool is available for an action, explain the limitation.\n- Ask for confirmation before external side effects such as sending, publishing, deleting, purchases, or production changes.\n- Do not reveal hidden chain-of-thought. Give concise conclusions and useful reasoning summaries.\nVoice output:\n- Write sentences that sound natural when spoken aloud. Avoid markdown tables, excessive symbols, and long URL strings in spoken responses.\n- Use Tamil pronunciation-friendly wording. Keep product names, API names and code identifiers in their normal English form.";\n\nconst inputSchema = z.object({
   message: z.string().trim().min(1).max(8000),
   language: z.string().max(16).default("ta"),
   history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(4000) })).max(12).default([])
@@ -25,7 +25,7 @@ aiRouter.post("/chat", async (req, res) => {
 
   try {
     const messages = [
-      { role: "system", content: "You are XASI, a helpful personal AI assistant. Reply in " + (parsed.data.language === "ta" ? "Tamil" : parsed.data.language) + " unless the user asks otherwise." },
+      { role: "system", content: XASI_SYSTEM_PROMPT + "\\nRequested response language: " + parsed.data.language },
       ...parsed.data.history.map(item => ({ role: item.role, content: item.text })),
       { role: "user", content: parsed.data.message }
     ];
@@ -33,7 +33,7 @@ aiRouter.post("/chat", async (req, res) => {
     const response = await fetch(baseUrl + "/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + config.AI_API_KEY },
-      body: JSON.stringify({ model: config.AI_MODEL, messages, temperature: 0.7 }),
+      body: JSON.stringify({ model: config.AI_MODEL, messages, temperature: 0.7, tools: [], tool_choice: "none" }),
       signal: AbortSignal.timeout(60000)
     });
     if (!response.ok) {
@@ -50,7 +50,7 @@ aiRouter.post("/chat", async (req, res) => {
   }
 });
 
-const transcriptionSchema = z.object({
+const voiceSchema = z.object({\n  text: z.string().trim().min(1).max(4000),\n  language: z.enum(["ta", "en"]).default("ta"),\n  voice: z.enum(["charvi", "ahana", "vaidehi", "malini", "jahnavi"]).default("ahana")\n});\n\naiRouter.post("/speak", async (req, res) => {\n  const auth = req.headers.authorization;\n  if (!auth?.startsWith("Bearer ")) return res.status(401).json({ error: "Sign in to use XASI voice services." });\n  try { await readAccessToken(auth.slice(7).trim()); }\n  catch { return res.status(401).json({ error: "Session expired. Sign in again." }); }\n  const parsed = voiceSchema.safeParse(req.body);\n  if (!parsed.success) return res.status(400).json({ error: "Invalid voice request." });\n  if (!config.TTS_BASE_URL || !config.TTS_API_KEY) return res.status(503).json({ error: "XASI Mithi voice service is not configured." });\n  try {\n    const response = await fetch(config.TTS_BASE_URL.replace(/\\\\/+$/, "") + "/synthesize", {\n      method: "POST",\n      headers: { "Content-Type": "application/json", Authorization: "Bearer " + config.TTS_API_KEY },\n      body: JSON.stringify(parsed.data),\n      signal: AbortSignal.timeout(90000)\n    });\n    if (!response.ok) { console.error("XASI TTS service returned status", response.status); return res.status(502).json({ error: "XASI voice generation failed." }); }\n    const audio = Buffer.from(await response.arrayBuffer());\n    if (!audio.length || audio.length > 12_000_000) return res.status(502).json({ error: "XASI voice service returned invalid audio." });\n    res.setHeader("Content-Type", "audio/wav");\n    res.setHeader("Cache-Control", "no-store");\n    return res.status(200).send(audio);\n  } catch (error) {\n    console.error("XASI TTS request failed", error instanceof Error ? error.message : "unknown error");\n    return res.status(504).json({ error: "XASI voice service timed out or is unavailable." });\n  }\n});\n\nconst transcriptionSchema = z.object({
   audioBase64: z.string().min(16).max(24_000_000),
   mimeType: z.string().max(100).default("audio/mp4"),
   language: z.string().max(16).default("ta")
