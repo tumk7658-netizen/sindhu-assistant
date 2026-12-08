@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
 import * as Speech from 'expo-speech';
 import {
   Alert, KeyboardAvoidingView, Platform, Pressable,
@@ -17,6 +18,7 @@ import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-inte
 const purple = '#7655E9';
 
 export default function HomeScreen() {
+  const router = useRouter();
   const assistant = useSindhuAssistant();
   const submitText = assistant.submitText;
   const accessProfile = useSindhuAccessProfile();
