@@ -113,6 +113,18 @@ export default function VoiceDiagnosticsScreen() {
         </View>
 
         <View style={styles.card}>
+          <Text style={styles.heading}>Shruti Tamil Engine</Text>
+          <Text style={styles.body}>{shrutiSetup}</Text>
+          <Text style={styles.body}>முதல் முறை சுமார் 54 MB model download ஆகும். பழைய Dolphin fallback பாதுகாப்பாக இருக்கும்.</Text>
+          <Pressable style={styles.primary} onPress={() => void prepareShruti()} disabled={shrutiBusy}>
+            <Text style={styles.buttonText}>{shrutiBusy ? "Shruti தயாராகிறது..." : "Shruti Tamil Download செய்து தேர்வு செய்"}</Text>
+          </Pressable>
+          <Pressable style={styles.secondary} onPress={() => void useDolphin()}>
+            <Text style={styles.secondaryText}>பழைய Dolphin Engine-க்கு திரும்பு</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.card}>
           <Text style={styles.heading}>1. Microphone & Speech Recognition</Text>
           <Text style={styles.body}>கேட்கத் தொடங்கு என்பதை அழுத்தி தமிழில் ஒரு வாக்கியம் பேசுங்கள்.</Text>
           <Pressable style={styles.primary} onPress={() => void startTest()} disabled={listening}>
