@@ -1,4 +1,7 @@
 import { useEffect } from 'react';
+import * as Linking from 'expo-linking';
+import { Alert } from 'react-native';
+import { xasiHandleOAuthCallback } from '@/lib/_core/auth';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { useColorScheme, Pressable, Text, View } from 'react-native';
 import AppTabs from '@/components/app-tabs';
@@ -54,6 +57,21 @@ export default function TabLayout() {
 
   // Load background task modules only after the root React tree has mounted.
   // A native TaskManager initialization error must not block Home navigation.
+  useEffect(() => {
+    let active = true;
+    const handleUrl = async (url: string) => {
+      try {
+        await xasiHandleOAuthCallback(url);
+        if (active && url.startsWith('xasi://oauth/callback')) Alert.alert('XASI', 'OAuth login வெற்றி.');
+      } catch (error) {
+        if (active) Alert.alert('XASI OAuth', error instanceof Error ? error.message : 'Login தோல்வியடைந்தது.');
+      }
+    };
+    const subscription = Linking.addEventListener('url', ({ url }) => { void handleUrl(url); });
+    void Linking.getInitialURL().then(url => { if (url) void handleUrl(url); });
+    return () => { active = false; subscription.remove(); };
+  }, []);
+
   useEffect(() => {
     void import('../../lib/sindhu/geofence-background-task').catch((error) => {
       console.error('[SINDHU_GEOFENCE_INIT_FAILED]', error);
