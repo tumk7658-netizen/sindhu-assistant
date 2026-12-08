@@ -46,6 +46,7 @@ jobs:
       - name: Build APK
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease
       - name: Remove previous APK build artifacts
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: actions/github-script@v7
         with:
           script: |
