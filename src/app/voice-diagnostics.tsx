@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, Platform, TextInput, Switch } from "react-native";
 import * as Speech from "expo-speech";
+import { speakXasiWithMithi, stopXasiMithiVoice } from "@/lib/_core/api";
 import { useSindhuAssistant } from "@/hooks/use-sindhu-assistant";
 import { getSindhuVoiceStatus, onSindhuNotification, onSindhuTranscript, openSindhuNotificationSettings, prepareSindhuShrutiTamil, selectSindhuDolphinFallback, setSindhuNotificationAllowlist, setSindhuNotificationReadAloud, startSindhuVoice, stopSindhuVoice } from "../services/sindhu-voice";
 
@@ -15,6 +16,7 @@ export default function VoiceDiagnosticsScreen() {
   const [readNotifications, setReadNotifications] = useState(false);
   const [shrutiSetup, setShrutiSetup] = useState("Dolphin — தற்போதைய இயந்திரம்");
   const [shrutiBusy, setShrutiBusy] = useState(false);
+  const [mithiStatus, setMithiStatus] = useState("Mithi voice service இன்னும் சோதிக்கப்படவில்லை.");
 
   useEffect(() => {
     let mounted = true;
@@ -84,6 +86,17 @@ export default function VoiceDiagnosticsScreen() {
     stopSindhuVoice();
     setListening(false);
     setNativeStatus("குரல் கேட்பு நிறுத்தப்பட்டது");
+  };
+
+  const testMithiVoice = async (voice: "charvi" | "ahana" | "vaidehi" | "malini" | "jahnavi") => {
+    try {
+      setMithiStatus(voice + " குரல் உருவாக்கப்படுகிறது...");
+      stopXasiMithiVoice();
+      await speakXasiWithMithi("வணக்கம்! எப்படி இருக்கீங்க? நம்ம XASI ready. உங்களுக்கு என்ன help வேணும்?", voice);
+      setMithiStatus(voice + " குரல் sample play ஆகிறது.");
+    } catch (error) {
+      setMithiStatus(error instanceof Error ? error.message : "Mithi TTS சோதனை தோல்வியடைந்தது");
+    }
   };
 
   const testSpeech = async () => {
