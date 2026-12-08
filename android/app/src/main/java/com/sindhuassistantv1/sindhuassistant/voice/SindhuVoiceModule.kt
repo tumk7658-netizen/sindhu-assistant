@@ -63,6 +63,25 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
     @ReactMethod fun addListener(eventName: String) { }
     @ReactMethod fun removeListeners(count: Int) { }
 
+    @ReactMethod fun prepareShrutiTamil(promise: Promise) {
+        Thread {
+            try {
+                SindhuShrutiAsr.downloadModel(reactApplicationContext)
+                reactApplicationContext.getSharedPreferences("xasi_voice_settings", Context.MODE_PRIVATE)
+                    .edit().putString("ASR_ENGINE", "shruti").apply()
+                promise.resolve(true)
+            } catch (error: Exception) {
+                promise.reject("SHRUTI_PREPARATION_FAILED", error.message ?: "Shruti Tamil setup failed", error)
+            }
+        }.start()
+    }
+
+    @ReactMethod fun selectDolphinFallback(promise: Promise) {
+        reactApplicationContext.getSharedPreferences("xasi_voice_settings", Context.MODE_PRIVATE)
+            .edit().putString("ASR_ENGINE", "dolphin").apply()
+        promise.resolve(true)
+    }
+
     @ReactMethod fun startListening(promise: Promise) {
         val context = reactApplicationContext
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
