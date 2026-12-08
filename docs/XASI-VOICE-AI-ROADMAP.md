@@ -1,6 +1,6 @@
 # XASI Voice AI Roadmap
 
-Status: approved design baseline; implementation and live voice tests are still pending.
+Status: implementation branch created; local code integration is in progress. Production provider credentials, deployments, and real-device voice tests are still pending.
 Last updated: 2026-12-08
 
 ## Product target
@@ -58,9 +58,9 @@ Android speaker
 
 ### Text-to-speech
 - Primary candidate: Mithi v2 Flash, Apache-2.0, Tamil and English, 5 female voices.
-- Female voice audition set: Ahana, Charvi, Vaidehi. Select one only after listening to the same Tamil/Tanglish test script.
+- Female voice audition set: Ahana, Charvi, Vaidehi, Malini, Jahnavi. The app diagnostics now provides the same Tamil/Tanglish audition phrase for all five; select one only after listening.
 - Expressiveness is a known limitation: the model card says intonation/emotion can be flatter than natural speech. Do not promise human-level emotion. If it fails the voice test, keep TTS behind an adapter and evaluate a second permissively licensed model.
-- The model is about 199 MB and CPU inference may be slow on phones. First benchmark on the actual target Android device; do not bundle it in the APK until memory, latency, APK size and battery tests pass. Prefer downloadable, versioned model assets or server inference where appropriate.
+- The model is about 199 MB and CPU inference may be slow on phones. A separate optional CPU FastAPI service is scaffolded under `voice-tts/`; it downloads the model at image build and requires a shared secret. Do not deploy it to a paid Railway plan without cost approval. The Android app has an authenticated audio player path for the backend proxy. The five voice samples still need to be listened to on-device; no winning voice is selected automatically.
 
 ### Reasoning model
 - Candidate: NVIDIA Nemotron through an OpenAI-compatible provider adapter, accessed through a free endpoint where available.
@@ -103,9 +103,9 @@ Current gaps to close:
 
 1. **Baseline audit** — inspect Android audio capture/playback, native modules, API route mounting, auth and current CI. No Termux command loop.
 2. **Voice test harness** — create a fixed set of at least 30 Tamil, Tanglish and English utterances, including names, numbers, background noise and code-switching. Score transcription manually and record errors.
-3. **STT prototype** — integrate Shruti Tamil on Android behind an interface; verify offline operation, cold-start time, memory and transcript quality.
-4. **TTS audition** — generate the same scripts with Ahana, Charvi and Vaidehi; compare pronunciation, naturalness, energetic tone, latency and memory. Select only after listening.
-5. **LLM adapter** — verify a free Nemotron endpoint and tool-calling behavior; add configurable fallback and quota handling. Keep API keys in Railway secrets.
+3. **STT prototype** — opt-in Shruti Tamil is now wired through the existing sherpa-onnx AAR, downloading its ~54 MB model files only after an explicit user action; Dolphin remains a rollback option. Verify compile, offline operation, cold-start time, memory and transcript quality.
+4. **TTS audition** — generate the same scripts with all five female voices through the optional Mithi service; compare pronunciation, naturalness, energetic tone and latency on the target device. Select only after listening.
+5. **LLM adapter** — add the OpenRouter key securely, run Tamil/Tanglish test prompts against Nemotron, verify tool-calling behavior and quota handling. No paid fallback.
 6. **Agent tools** — add typed allow-listed tools, permission scopes, confirmation screens, timeouts, retries and post-action verification.
 7. **Android integration** — connect push-to-talk first, then optional wake/listening mode only after battery, privacy and false-trigger testing.
 8. **Release gate** — CI, backend health, authentication, offline STT, TTS playback, Tamil/Tanglish tests, permissions and Android device tests must pass before release.
