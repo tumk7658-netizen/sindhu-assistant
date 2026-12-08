@@ -7,7 +7,7 @@ from functools import lru_cache
 import numpy as np
 import soundfile as sf
 import torch
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -38,9 +38,9 @@ def health():
 
 @app.get("/synthesize")
 def synthesize_get(
-    text: str = Field(min_length=1, max_length=4000),
-    language: str = "ta",
-    voice: str = "ahana",
+    text: str = Query(min_length=1, max_length=4000),
+    language: str = Query(default="ta", pattern="^(ta|en)$"),
+    voice: str = Query(default="ahana", pattern="^(charvi|ahana|vaidehi|malini|jahnavi)$"),
     authorization: str | None = Header(default=None),
 ):
     payload = SynthesisRequest(text=text, language=language, voice=voice)
