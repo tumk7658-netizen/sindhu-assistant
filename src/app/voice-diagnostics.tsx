@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, Platform, TextInput, Switch } from "react-native";
 import * as Speech from "expo-speech";
 import { useSindhuAssistant } from "@/hooks/use-sindhu-assistant";
-import { getSindhuVoiceStatus, onSindhuNotification, onSindhuTranscript, openSindhuNotificationSettings, setSindhuNotificationAllowlist, setSindhuNotificationReadAloud, startSindhuVoice, stopSindhuVoice } from "../services/sindhu-voice";
+import { getSindhuVoiceStatus, onSindhuNotification, onSindhuTranscript, openSindhuNotificationSettings, prepareSindhuShrutiTamil, selectSindhuDolphinFallback, setSindhuNotificationAllowlist, setSindhuNotificationReadAloud, startSindhuVoice, stopSindhuVoice } from "../services/sindhu-voice";
 
 export default function VoiceDiagnosticsScreen() {
   const assistant = useSindhuAssistant();
@@ -13,6 +13,8 @@ export default function VoiceDiagnosticsScreen() {
   const [notificationPackages, setNotificationPackages] = useState("");
   const [lastNotification, setLastNotification] = useState("இன்னும் அறிவிப்பு வரவில்லை");
   const [readNotifications, setReadNotifications] = useState(false);
+  const [shrutiSetup, setShrutiSetup] = useState("Dolphin — தற்போதைய இயந்திரம்");
+  const [shrutiBusy, setShrutiBusy] = useState(false);
 
   useEffect(() => {
     let mounted = true;
