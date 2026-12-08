@@ -178,6 +178,20 @@ export default function VoiceDiagnosticsScreen() {
         </View>
 
         <View style={styles.card}>
+          <Text style={styles.heading}>4. Mithi Female Voice Audition</Text>
+          <Text style={styles.body}>{mithiStatus}</Text>
+          <Text style={styles.body}>ஒரே Tamil + Tanglish வாக்கியத்தை ஐந்து பெண் குரல்களிலும் கேட்டு ஒப்பிடுங்கள்.</Text>
+          {(["ahana", "charvi", "vaidehi", "malini", "jahnavi"] as const).map(voice => (
+            <Pressable key={voice} style={styles.secondary} onPress={() => void testMithiVoice(voice)}>
+              <Text style={styles.secondaryText}>{voice[0].toUpperCase() + voice.slice(1)} குரலைச் சோதி</Text>
+            </Pressable>
+          ))}
+          <Pressable style={styles.secondary} onPress={stopXasiMithiVoice}>
+            <Text style={styles.secondaryText}>Mithi குரலை நிறுத்து</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.card}>
           <Text style={styles.heading}>3. Tamil Text-to-Speech</Text>
           <Text style={styles.body}>தமிழில் சிந்து பேசுகிறதா என்பதைத் தனியாகச் சோதிக்கவும்.</Text>
           <Pressable style={styles.secondary} onPress={() => void testSpeech()}>
