@@ -82,6 +82,41 @@ const voiceSchema = z.object({
   voice: z.enum(["charvi", "ahana", "vaidehi", "malini", "jahnavi"]).default("ahana")
 });
 
+aiRouter.get("/speak", async (req, res) => {
+  if (!(await requireSession(req, res))) return;
+  const parsed = voiceSchema.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid voice request." });
+  if (!config.TTS_BASE_URL || !config.TTS_API_KEY) {
+    return res.status(503).json({ error: "XASI Mithi voice service is not configured." });
+  }
+  try {
+    const query = new URLSearchParams({
+      text: parsed.data.text,
+      language: parsed.data.language,
+      voice: parsed.data.voice
+    });
+    const response = await fetch(config.TTS_BASE_URL.replace(/\/+$/, "") + "/synthesize?" + query.toString(), {
+      method: "GET",
+      headers: { Authorization: "Bearer " + config.TTS_API_KEY },
+      signal: AbortSignal.timeout(90000)
+    });
+    if (!response.ok) {
+      console.error("XASI TTS service returned status", response.status);
+      return res.status(502).json({ error: "XASI voice generation failed." });
+    }
+    const audio = Buffer.from(await response.arrayBuffer());
+    if (!audio.length || audio.length > 12_000_000) {
+      return res.status(502).json({ error: "XASI voice service returned invalid audio." });
+    }
+    res.setHeader("Content-Type", "audio/wav");
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).send(audio);
+  } catch (error) {
+    console.error("XASI TTS request failed", error instanceof Error ? error.message : "unknown error");
+    return res.status(504).json({ error: "XASI voice service timed out or is unavailable." });
+  }
+});
+
 aiRouter.post("/speak", async (req, res) => {
   if (!(await requireSession(req, res))) return;
   const parsed = voiceSchema.safeParse(req.body);
