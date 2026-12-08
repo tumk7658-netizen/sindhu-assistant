@@ -1,4 +1,5 @@
 import { Platform } from "react-native";
+import { createAudioPlayer } from "expo-audio";
 import { getApiBaseUrl } from "@/constants/oauth";
 import * as Auth from "./auth";
 
@@ -150,4 +151,29 @@ export async function establishSession(token: string): Promise<boolean> {
     console.error("[API] establishSession error");
     return false;
   }
+}
+
+
+let xasiMithiPlayer: ReturnType<typeof createAudioPlayer> | null = null;
+
+/** Play one authenticated Mithi v2 Flash voice sample from the XASI backend. */
+export async function speakXasiWithMithi(text: string, voice: "charvi" | "ahana" | "vaidehi" | "malini" | "jahnavi" = "ahana"): Promise<void> {
+  const token = await Auth.getSessionToken();
+  if (!token) throw new Error("XASI account-ல் sign in செய்யவும்.");
+  const query = new URLSearchParams({ text, language: "ta", voice });
+  const baseUrl = getApiBaseUrl().replace(/\/+$/, "");
+  const url = baseUrl + "/api/sindhu/speak?" + query.toString();
+  xasiMithiPlayer?.release();
+  xasiMithiPlayer = createAudioPlayer(
+    { uri: url, headers: { Authorization: "Bearer " + token } },
+    { downloadFirst: true }
+  );
+  xasiMithiPlayer.play();
+}
+
+export function stopXasiMithiVoice(): void {
+  if (!xasiMithiPlayer) return;
+  xasiMithiPlayer.pause();
+  xasiMithiPlayer.release();
+  xasiMithiPlayer = null;
 }

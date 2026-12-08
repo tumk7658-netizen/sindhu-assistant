@@ -3,6 +3,14 @@ on:
   push:
     branches:
       - master
+  pull_request:
+    paths:
+      - "android/**"
+      - "src/**"
+      - "lib/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,6 +46,7 @@ jobs:
       - name: Build APK
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease
       - name: Remove previous APK build artifacts
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: actions/github-script@v7
         with:
           script: |

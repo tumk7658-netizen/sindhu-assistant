@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, Platform, TextInput, Switch } from "react-native";
 import * as Speech from "expo-speech";
+import { speakXasiWithMithi, stopXasiMithiVoice } from "@/lib/_core/api";
 import { useSindhuAssistant } from "@/hooks/use-sindhu-assistant";
-import { getSindhuVoiceStatus, onSindhuNotification, onSindhuTranscript, openSindhuNotificationSettings, setSindhuNotificationAllowlist, setSindhuNotificationReadAloud, startSindhuVoice, stopSindhuVoice } from "../services/sindhu-voice";
+import { getSindhuVoiceStatus, onSindhuNotification, onSindhuTranscript, openSindhuNotificationSettings, prepareSindhuShrutiTamil, selectSindhuDolphinFallback, setSindhuNotificationAllowlist, setSindhuNotificationReadAloud, startSindhuVoice, stopSindhuVoice } from "../services/sindhu-voice";
 
 export default function VoiceDiagnosticsScreen() {
   const assistant = useSindhuAssistant();
@@ -13,6 +14,9 @@ export default function VoiceDiagnosticsScreen() {
   const [notificationPackages, setNotificationPackages] = useState("");
   const [lastNotification, setLastNotification] = useState("இன்னும் அறிவிப்பு வரவில்லை");
   const [readNotifications, setReadNotifications] = useState(false);
+  const [shrutiSetup, setShrutiSetup] = useState("Dolphin — தற்போதைய இயந்திரம்");
+  const [shrutiBusy, setShrutiBusy] = useState(false);
+  const [mithiStatus, setMithiStatus] = useState("Mithi voice service இன்னும் சோதிக்கப்படவில்லை.");
 
   useEffect(() => {
     let mounted = true;
@@ -49,10 +53,50 @@ export default function VoiceDiagnosticsScreen() {
       : "மைக் சேவை தொடங்கவில்லை — Module / அனுமதிகளைச் சரிபார்க்கவும்");
   };
 
+  const prepareShruti = async () => {
+    if (Platform.OS !== "android") return;
+    setShrutiBusy(true);
+    setShrutiSetup("Shruti Tamil model download செய்கிறது (சுமார் 54 MB)...");
+    try {
+      const ready = await prepareSindhuShrutiTamil();
+      if (!ready) throw new Error("Native Shruti module கிடைக்கவில்லை. புதிய APK தேவை.");
+      stopSindhuVoice();
+      setListening(false);
+      setShrutiSetup("Shruti Tamil தயாராக உள்ளது. அடுத்த முறை Start அழுத்தும்போது இயங்கும்.");
+    } catch (error) {
+      setShrutiSetup(error instanceof Error ? error.message : "Shruti setup தோல்வியடைந்தது");
+    } finally {
+      setShrutiBusy(false);
+    }
+  };
+
+  const useDolphin = async () => {
+    try {
+      const selected = await selectSindhuDolphinFallback();
+      if (!selected) throw new Error("Dolphin fallback தேர்வு செய்ய முடியவில்லை");
+      stopSindhuVoice();
+      setListening(false);
+      setShrutiSetup("Dolphin பழைய Voice Engine மீண்டும் தேர்வு செய்யப்பட்டது.");
+    } catch (error) {
+      setShrutiSetup(error instanceof Error ? error.message : "Engine மாற்றம் தோல்வியடைந்தது");
+    }
+  };
+
   const stopTest = () => {
     stopSindhuVoice();
     setListening(false);
     setNativeStatus("குரல் கேட்பு நிறுத்தப்பட்டது");
+  };
+
+  const testMithiVoice = async (voice: "charvi" | "ahana" | "vaidehi" | "malini" | "jahnavi") => {
+    try {
+      setMithiStatus(voice + " குரல் உருவாக்கப்படுகிறது...");
+      stopXasiMithiVoice();
+      await speakXasiWithMithi("வணக்கம்! எப்படி இருக்கீங்க? நம்ம XASI ready. உங்களுக்கு என்ன help வேணும்?", voice);
+      setMithiStatus(voice + " குரல் sample play ஆகிறது.");
+    } catch (error) {
+      setMithiStatus(error instanceof Error ? error.message : "Mithi TTS சோதனை தோல்வியடைந்தது");
+    }
   };
 
   const testSpeech = async () => {
@@ -79,6 +123,18 @@ export default function VoiceDiagnosticsScreen() {
           <Text style={styles.heading}>Native Module</Text>
           <Text style={styles.body}>{nativeStatus}</Text>
           <Text style={styles.body}>Notification Access: {notificationAccess}</Text>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.heading}>Shruti Tamil Engine</Text>
+          <Text style={styles.body}>{shrutiSetup}</Text>
+          <Text style={styles.body}>முதல் முறை சுமார் 54 MB model download ஆகும். பழைய Dolphin fallback பாதுகாப்பாக இருக்கும்.</Text>
+          <Pressable style={styles.primary} onPress={() => void prepareShruti()} disabled={shrutiBusy}>
+            <Text style={styles.buttonText}>{shrutiBusy ? "Shruti தயாராகிறது..." : "Shruti Tamil Download செய்து தேர்வு செய்"}</Text>
+          </Pressable>
+          <Pressable style={styles.secondary} onPress={() => void useDolphin()}>
+            <Text style={styles.secondaryText}>பழைய Dolphin Engine-க்கு திரும்பு</Text>
+          </Pressable>
         </View>
 
         <View style={styles.card}>
@@ -119,6 +175,20 @@ export default function VoiceDiagnosticsScreen() {
               {message.role === "user" ? "நீங்கள்: " : "சிந்து: "}{message.text}
             </Text>
           ))}
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.heading}>4. Mithi Female Voice Audition</Text>
+          <Text style={styles.body}>{mithiStatus}</Text>
+          <Text style={styles.body}>ஒரே Tamil + Tanglish வாக்கியத்தை ஐந்து பெண் குரல்களிலும் கேட்டு ஒப்பிடுங்கள்.</Text>
+          {(["ahana", "charvi", "vaidehi", "malini", "jahnavi"] as const).map(voice => (
+            <Pressable key={voice} style={styles.secondary} onPress={() => void testMithiVoice(voice)}>
+              <Text style={styles.secondaryText}>{voice[0].toUpperCase() + voice.slice(1)} குரலைச் சோதி</Text>
+            </Pressable>
+          ))}
+          <Pressable style={styles.secondary} onPress={stopXasiMithiVoice}>
+            <Text style={styles.secondaryText}>Mithi குரலை நிறுத்து</Text>
+          </Pressable>
         </View>
 
         <View style={styles.card}>

@@ -50,7 +50,7 @@ class SindhuVoiceService : Service() {
 
     @Volatile private var recording = false
     @Volatile private var audioRecord: AudioRecord? = null
-    @Volatile private var asr: SindhuDolphinAsr? = null
+    @Volatile private var asr: SindhuAsrEngine? = null
     private var audioThread: Thread? = null
 
     override fun onCreate() {
@@ -105,7 +105,14 @@ class SindhuVoiceService : Service() {
                 "Microphone initialization failed"
             }
 
-            val engine = SindhuDolphinAsr(assets)
+            val selectedEngine = getSharedPreferences("xasi_voice_settings", MODE_PRIVATE)
+                .getString("ASR_ENGINE", "dolphin") ?: "dolphin"
+            val engine: SindhuAsrEngine = if (selectedEngine == "shruti") {
+                SindhuShrutiAsr(this)
+            } else {
+                SindhuDolphinAsr(assets)
+            }
+            Log.i(TAG, "ASR engine selected: $selectedEngine")
             audioRecord = recorder
             asr = engine
             recording = true
@@ -154,7 +161,7 @@ class SindhuVoiceService : Service() {
                         }
                         val result = engine.recognize(samples)
                         if (result.isNotBlank()) {
-                            Log.i(TAG, "Dolphin transcript: $result")
+                            Log.i(TAG, "Voice transcript received from $selectedEngine")
                             SindhuVoiceModule.emitTranscript(result)
                         }
                     }
@@ -174,7 +181,7 @@ class SindhuVoiceService : Service() {
         } catch (e: Exception) {
             recording = false
             SindhuVoiceModule.isRunning = false
-            Log.e(TAG, "Could not start Dolphin voice service", e)
+            Log.e(TAG, "Could not start selected voice service", e)
             try { audioRecord?.release() } catch (_: Exception) {}
             try { asr?.release() } catch (_: Exception) {}
             audioRecord = null
@@ -276,7 +283,7 @@ class SindhuVoiceService : Service() {
         return builder
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("சிந்து EA Assistant")
-            .setContentText("Dolphin குரல் அறிதல் இயங்குகிறது")
+            .setContentText("XASI குரல் அறிதல் இயங்குகிறது")
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .build()

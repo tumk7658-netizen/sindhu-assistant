@@ -7,7 +7,7 @@ import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 
-class SindhuDolphinAsr(assets: AssetManager) {
+class SindhuDolphinAsr(assets: AssetManager) : SindhuAsrEngine {
     private val recognizer: OfflineRecognizer
 
     init {
@@ -37,7 +37,7 @@ class SindhuDolphinAsr(assets: AssetManager) {
     }
 
     @Synchronized
-    fun recognize(samples: FloatArray): String {
+    override fun recognize(samples: FloatArray): String {
         val stream = recognizer.createStream()
         return try {
             stream.acceptWaveform(samples, 16000)
@@ -49,7 +49,7 @@ class SindhuDolphinAsr(assets: AssetManager) {
     }
 
     @Synchronized
-    fun release() {
+    override fun release() {
         recognizer.release()
     }
 }
