@@ -1,6 +1,14 @@
 import { NativeEventEmitter, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 const SindhuVoice = NativeModules.SindhuVoice;
 const voiceEvents = SindhuVoice ? new NativeEventEmitter(SindhuVoice) : null;
+export async function prepareSindhuShrutiTamil(): Promise<boolean> {
+  if (Platform.OS !== 'android' || !SindhuVoice?.prepareShrutiTamil) return false;
+  return await SindhuVoice.prepareShrutiTamil();
+}
+export async function selectSindhuDolphinFallback(): Promise<boolean> {
+  if (Platform.OS !== 'android' || !SindhuVoice?.selectDolphinFallback) return false;
+  return await SindhuVoice.selectDolphinFallback();
+}
 export async function startSindhuVoice(): Promise<boolean> {
   if (Platform.OS !== 'android' || !SindhuVoice?.startListening) return false;
   try {
