@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import * as Linking from "expo-linking";
 import { SESSION_TOKEN_KEY, USER_INFO_KEY } from "@/constants/oauth";
 
 export type User = {
@@ -181,4 +182,82 @@ export async function xasiLogout(): Promise<void> {
   await SecureStore.deleteItemAsync(SESSION_TOKEN_KEY);
   await SecureStore.deleteItemAsync(XASI_REFRESH_TOKEN_KEY);
   await SecureStore.deleteItemAsync(USER_INFO_KEY);
+}
+
+ 
+const XASI_OAUTH_STATE_KEY = "xasi_oauth_state";
+const XASI_OAUTH_VERIFIER_KEY = "xasi_oauth_verifier";
+const XASI_REDIRECT_URI = "xasi://oauth/callback";
+
+function base64Url(bytes: Uint8Array): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let output = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i];
+    const hasB = i + 1 < bytes.length;
+    const hasC = i + 2 < bytes.length;
+    const b = hasB ? bytes[i + 1] : 0;
+    const d = hasC ? bytes[i + 2] : 0;
+    output += alphabet[a >> 2];
+    output += alphabet[((a & 3) << 4) | (b >> 4)];
+    output += hasB ? alphabet[((b & 15) << 2) | (d >> 6)] : "=";
+    output += hasC ? alphabet[d & 63] : "=";
+  }
+  return output.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function secureRandomToken(): string {
+  const cryptoApi = globalThis.crypto;
+  if (!cryptoApi?.getRandomValues) throw new Error("Secure random generator is unavailable on this Android build.");
+  return base64Url(cryptoApi.getRandomValues(new Uint8Array(32)));
+}
+
+export async function xasiStartOAuthLogin(): Promise<void> {
+  const cryptoApi = globalThis.crypto;
+  if (!cryptoApi?.subtle?.digest) throw new Error("Secure SHA-256 support is unavailable on this Android build.");
+  const verifier = secureRandomToken() + secureRandomToken();
+  const digest = await cryptoApi.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  const challenge = base64Url(new Uint8Array(digest));
+  const state = secureRandomToken();
+  await SecureStore.setItemAsync(XASI_OAUTH_STATE_KEY, state);
+  await SecureStore.setItemAsync(XASI_OAUTH_VERIFIER_KEY, verifier);
+  const url = new URL(getApiBaseUrl() + "/oauth/authorize");
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("client_id", "xasi-android");
+  url.searchParams.set("redirect_uri", XASI_REDIRECT_URI);
+  url.searchParams.set("code_challenge", challenge);
+  url.searchParams.set("code_challenge_method", "S256");
+  url.searchParams.set("state", state);
+  await Linking.openURL(url.toString());
+}
+
+export async function xasiHandleOAuthCallback(url: string): Promise<void> {
+  const callback = new URL(url);
+  if (callback.protocol !== "xasi:" || callback.hostname !== "oauth" || callback.pathname !== "/callback") return;
+  const code = callback.searchParams.get("code");
+  const state = callback.searchParams.get("state");
+  const expectedState = await SecureStore.getItemAsync(XASI_OAUTH_STATE_KEY);
+  const verifier = await SecureStore.getItemAsync(XASI_OAUTH_VERIFIER_KEY);
+  if (!code || !state || !expectedState || state !== expectedState || !verifier) {
+    throw new Error("OAuth state validation failed. Please start sign-in again.");
+  }
+  const response = await fetch(getApiBaseUrl() + "/oauth/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      grant_type: "authorization_code",
+      code,
+      client_id: "xasi-android",
+      redirect_uri: XASI_REDIRECT_URI,
+      code_verifier: verifier
+    })
+  });
+  const payload = await response.json() as { access_token?: string; refresh_token?: string; error?: string };
+  if (!response.ok || !payload.access_token || !payload.refresh_token) {
+    throw new Error(payload.error || "XASI OAuth token exchange failed.");
+  }
+  await SecureStore.setItemAsync(SESSION_TOKEN_KEY, payload.access_token);
+  await SecureStore.setItemAsync(XASI_REFRESH_TOKEN_KEY, payload.refresh_token);
+  await SecureStore.deleteItemAsync(XASI_OAUTH_STATE_KEY);
+  await SecureStore.deleteItemAsync(XASI_OAUTH_VERIFIER_KEY);
 }
