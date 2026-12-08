@@ -3,7 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { pool } from "./db.js";
 import { config } from "./config.js";
-import { createAccessToken, hashToken, readAccessToken } from "./security.js";
+import { createAccessToken, hashToken, newOpaqueToken, readAccessToken } from "./security.js";
 
 export const oauthRouter = Router();
 const registeredRedirects = new Set(config.oauthRedirectUris);
@@ -76,10 +76,21 @@ oauthRouter.post("/token", async (req, res, next) => {
       }
       await client.query("UPDATE oauth_authorization_codes SET consumed_at = now() WHERE id = $1", [row.id]);
       const userResult = await client.query("SELECT email FROM users WHERE id = $1", [row.user_id]);
+      if (!userResult.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "invalid_grant" });
+      }
+      const refreshToken = newOpaqueToken();
+      const refreshExpiresAt = new Date(Date.now() + config.REFRESH_TOKEN_TTL_DAYS * 86400_000);
+      await client.query(
+        "INSERT INTO refresh_sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)",
+        [row.user_id, hashToken(refreshToken), refreshExpiresAt]
+      );
       await client.query("COMMIT");
-      if (!userResult.rowCount) return res.status(400).json({ error: "invalid_grant" });
       return res.json({
         access_token: await createAccessToken(row.user_id, userResult.rows[0].email),
+        refresh_token: refreshToken,
+        refresh_expires_at: refreshExpiresAt.toISOString(),
         token_type: "Bearer",
         expires_in: config.ACCESS_TOKEN_TTL_SECONDS
       });
