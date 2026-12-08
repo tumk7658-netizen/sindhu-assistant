@@ -3,6 +3,14 @@ on:
   push:
     branches:
       - master
+  pull_request:
+    paths:
+      - "android/**"
+      - "src/**"
+      - "lib/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 permissions:
   contents: read
