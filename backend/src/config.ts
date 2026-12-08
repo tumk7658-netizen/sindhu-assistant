@@ -9,7 +9,10 @@ const schema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   CORS_ORIGINS: z.string().default(""),
   OAUTH_CLIENT_ID: z.string().min(1).default("xasi-android"),
-  OAUTH_REDIRECT_URIS: z.string().default("xasi://oauth/callback")
+  OAUTH_REDIRECT_URIS: z.string().default("xasi://oauth/callback"),
+  AI_BASE_URL: z.string().url().optional().or(z.literal("")),
+  AI_API_KEY: z.string().optional().default(""),
+  AI_MODEL: z.string().optional().default("")
 });
 
 const parsed = schema.safeParse(process.env);
