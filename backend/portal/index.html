@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Account · XASI</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080c20;color:#f5f7ff;font:16px system-ui,sans-serif}
+    main{width:min(92vw,390px);padding:32px;border:1px solid #26304d;border-radius:24px;background:#101831;box-shadow:0 24px 80px #0006}
+    h1{margin:0 0 8px;font-size:28px}p{color:#aab6d4;margin:0 0 26px}
+    label{display:block;margin:16px 0 7px;color:#dce4ff;font-size:14px}
+    input{width:100%;padding:14px;border:1px solid #354365;border-radius:12px;background:#0a1126;color:white;font:inherit}
+    button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#718bff;color:#08102b;font-weight:700;font-size:16px}
+    button.secondary{margin-top:10px;background:transparent;color:#c7d2ff;border:1px solid #354365}
+    #message{min-height:24px;margin-top:14px;color:#ffb5b5;font-size:14px}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>XASI Account</h1>
+    <p id="subtitle">Sign in securely to continue to XASI.</p>
+    <form id="account">
+      <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" minlength="10" required>
+      <button id="submit" type="submit">Continue</button>
+      <button id="toggle" class="secondary" type="button">Create a new account</button>
+      <div id="message" role="status"></div>
+    </form>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const returnTo = params.get("returnTo");
+    const form = document.getElementById("account");
+    const toggle = document.getElementById("toggle");
+    const submit = document.getElementById("submit");
+    const subtitle = document.getElementById("subtitle");
+    const password = document.getElementById("password");
+    let registering = false;
+    toggle.addEventListener("click", () => {
+      registering = !registering;
+      submit.textContent = registering ? "Create account" : "Continue";
+      toggle.textContent = registering ? "I already have an account" : "Create a new account";
+      subtitle.textContent = registering ? "Create your secure XASI account." : "Sign in securely to continue to XASI.";
+      password.autocomplete = registering ? "new-password" : "current-password";
+      document.getElementById("message").textContent = "";
+    });
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const message = document.getElementById("message");
+      if (!returnTo || !returnTo.startsWith("/oauth/authorize?")) { message.textContent = "Invalid sign-in request. Please reopen XASI."; return; }
+      if (registering && password.value.length < 10) { message.textContent = "Password must contain at least 10 characters."; return; }
+      message.textContent = registering ? "Creating account…" : "Signing in…";
+      try {
+        const response = await fetch(registering ? "/portal/register" : "/portal/session", {
+          method: "POST", headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({email: form.email.value, password: password.value, returnTo: new URL(returnTo, location.origin).toString()})
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Request failed");
+        location.assign(result.redirectTo);
+      } catch (error) { message.textContent = error.message || "Unable to continue."; }
+    });
+  </script>
+</body>
+</html>

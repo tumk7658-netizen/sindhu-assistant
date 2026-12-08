@@ -47,7 +47,6 @@
     "vitest": "^2.1.9"
   },
   "scripts": {
-    "start": "expo start",
     "android": "expo run:android",
     "lint": "expo lint",
     "db:migrate": "drizzle-kit migrate"
