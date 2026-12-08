@@ -21,9 +21,30 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: xasi
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d xasi"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
+    env:
+      NODE_ENV: test
+      PORT: 8080
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/xasi
+      JWT_SECRET: xasi-ci-only-secret-with-at-least-32-bytes
+      OAUTH_CLIENT_ID: xasi-android
+      OAUTH_REDIRECT_URIS: xasi://oauth/callback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,3 +53,21 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run build
+      - run: npm run migrate
+      - name: Start API
+        run: node dist/index.js > /tmp/xasi-api.log 2>&1 &
+      - name: Wait for API
+        run: |
+          node --input-type=module -e '
+          const until = Date.now() + 30000;
+          while (Date.now() < until) {
+            try {
+              const r = await fetch("http://127.0.0.1:8080/health");
+              if (r.ok) process.exit(0);
+            } catch {}
+            await new Promise(resolve => setTimeout(resolve, 500));
+          }
+          process.stderr.write(await (await import("node:fs/promises")).readFile("/tmp/xasi-api.log", "utf8"));
+          process.exit(1);
+          '
+      - run: npm run test:smoke
