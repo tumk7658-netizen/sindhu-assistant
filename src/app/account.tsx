@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from "react-native";
-import { xasiGetMe, xasiLogin, xasiLogout, xasiRefreshSession, xasiRegister, type XasiAccount } from "@/lib/_core/auth";
+import { xasiGetMe, xasiLogin, xasiLogout, xasiRefreshSession, xasiRegister, xasiStartOAuthLogin, type XasiAccount } from "@/lib/_core/auth";
 
 const purple = "#7655E9";
 
@@ -71,6 +71,7 @@ export default function AccountScreen() {
             <TextInput style={styles.input} secureTextEntry placeholder="Password (minimum 10 characters)" value={password} onChangeText={setPassword} />
             <Pressable style={styles.button} onPress={() => void run("login")} disabled={busy}><Text style={styles.buttonText}>Login</Text></Pressable>
             <Pressable style={styles.secondary} onPress={() => void run("register")} disabled={busy}><Text style={styles.secondaryText}>Create Account / Register</Text></Pressable>
+            <Pressable style={styles.secondary} onPress={() => void xasiStartOAuthLogin().catch(error => Alert.alert("XASI OAuth", error instanceof Error ? error.message : "OAuth login failed"))} disabled={busy}><Text style={styles.secondaryText}>Continue with XASI OAuth</Text></Pressable>
           </>
         )}
         {busy ? <ActivityIndicator color={purple} /> : null}
