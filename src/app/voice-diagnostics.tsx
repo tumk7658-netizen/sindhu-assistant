@@ -51,6 +51,35 @@ export default function VoiceDiagnosticsScreen() {
       : "மைக் சேவை தொடங்கவில்லை — Module / அனுமதிகளைச் சரிபார்க்கவும்");
   };
 
+  const prepareShruti = async () => {
+    if (Platform.OS !== "android") return;
+    setShrutiBusy(true);
+    setShrutiSetup("Shruti Tamil model download செய்கிறது (சுமார் 54 MB)...");
+    try {
+      const ready = await prepareSindhuShrutiTamil();
+      if (!ready) throw new Error("Native Shruti module கிடைக்கவில்லை. புதிய APK தேவை.");
+      stopSindhuVoice();
+      setListening(false);
+      setShrutiSetup("Shruti Tamil தயாராக உள்ளது. அடுத்த முறை Start அழுத்தும்போது இயங்கும்.");
+    } catch (error) {
+      setShrutiSetup(error instanceof Error ? error.message : "Shruti setup தோல்வியடைந்தது");
+    } finally {
+      setShrutiBusy(false);
+    }
+  };
+
+  const useDolphin = async () => {
+    try {
+      const selected = await selectSindhuDolphinFallback();
+      if (!selected) throw new Error("Dolphin fallback தேர்வு செய்ய முடியவில்லை");
+      stopSindhuVoice();
+      setListening(false);
+      setShrutiSetup("Dolphin பழைய Voice Engine மீண்டும் தேர்வு செய்யப்பட்டது.");
+    } catch (error) {
+      setShrutiSetup(error instanceof Error ? error.message : "Engine மாற்றம் தோல்வியடைந்தது");
+    }
+  };
+
   const stopTest = () => {
     stopSindhuVoice();
     setListening(false);
