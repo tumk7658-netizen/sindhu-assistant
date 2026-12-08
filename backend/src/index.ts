@@ -35,7 +35,7 @@ app.get("/health", async (_req, res) => {
       service: "xasi-api",
       database: "connected",
       aiConfigured: Boolean(config.AI_BASE_URL && config.AI_API_KEY && config.AI_MODEL),
-      ttsConfigured: Boolean(config.TTS_BASE_URL && config.TTS_API_KEY),\n      ttsConfigured: Boolean(config.TTS_BASE_URL && config.TTS_API_KEY)
+      ttsConfigured: Boolean(config.TTS_BASE_URL && config.TTS_API_KEY)
     });
   } catch (error) {
     console.error("Healthcheck database query failed", error instanceof Error ? error.message : "unknown error");
