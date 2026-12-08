@@ -96,7 +96,7 @@ class SindhuShrutiAsr(context: Context) : SindhuAsrEngine {
                         "Shruti download failed for $name (HTTP ${connection.responseCode})"
                     }
                     val expected = connection.contentLengthLong
-                    check(expected in 1024L..70_000_000L) { "Unexpected Shruti file size for $name: $expected" }
+                    check(expected == -1L || expected in 1024L..70_000_000L) { "Unexpected Shruti file size for $name: $expected" }
                     connection.inputStream.use { input ->
                         FileOutputStream(temp).use { output ->
                             val buffer = ByteArray(64 * 1024)
@@ -109,7 +109,8 @@ class SindhuShrutiAsr(context: Context) : SindhuAsrEngine {
                                 output.write(buffer, 0, count)
                             }
                             output.fd.sync()
-                            check(total == expected) { "Incomplete Shruti download for $name" }
+                            if (expected >= 0L) check(total == expected) { "Incomplete Shruti download for $name" }
+                            check(total in 1024L..70_000_000L) { "Invalid Shruti download size for $name" }
                         }
                     }
                     check(temp.renameTo(target)) { "Cannot finalize Shruti model file $name" }
