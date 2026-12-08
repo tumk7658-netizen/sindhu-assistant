@@ -111,6 +111,7 @@ export default function HomeScreen() {
             <Text style={styles.brand}>சிந்து</Text>
             <Text style={styles.brandSub}>EA ASSISTANT</Text>
           </View>
+          <Pressable onPress={() => router.push("/account")} style={{marginRight:12,paddingHorizontal:12,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>கணக்கு</Text></Pressable>
           <View style={styles.status}>
             <View style={styles.dot}/>
             <Text style={styles.statusText}>தயார்</Text>
