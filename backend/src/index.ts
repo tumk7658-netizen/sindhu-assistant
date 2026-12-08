@@ -29,7 +29,8 @@ app.get("/health", async (_req, res) => {
   try {
     await pool.query("SELECT 1");
     res.json({ status: "ok", service: "xasi-api", database: "connected" });
-  } catch {
+  } catch (error) {
+    console.error("Healthcheck database query failed", error instanceof Error ? error.message : "unknown error");
     res.status(503).json({ status: "degraded", service: "xasi-api", database: "unavailable" });
   }
 });
