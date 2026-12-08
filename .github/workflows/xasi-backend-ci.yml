@@ -3,6 +3,7 @@ name: XASI backend validation
 on:
   push:
     branches:
+      - master
       - native/xasi-owned-backend-foundation
       - feat/xasi-backend-foundation
     paths:
