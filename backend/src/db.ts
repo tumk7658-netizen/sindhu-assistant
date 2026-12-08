@@ -6,7 +6,9 @@ export const pool = new pg.Pool({
   max: 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,
-  ssl: config.NODE_ENV === "production" ? { rejectUnauthorized: true } : undefined
+  // Railway's managed Postgres SSL proxy uses a platform certificate
+  // that is not present in the Node.js public CA bundle.
+  ssl: config.NODE_ENV === "production" ? { rejectUnauthorized: false } : undefined
 });
 
 pool.on("error", error => {
