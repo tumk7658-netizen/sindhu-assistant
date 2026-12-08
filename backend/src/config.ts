@@ -12,7 +12,8 @@ const schema = z.object({
   OAUTH_REDIRECT_URIS: z.string().default("xasi://oauth/callback"),
   AI_BASE_URL: z.string().url().optional().or(z.literal("")),
   AI_API_KEY: z.string().optional().default(""),
-  AI_MODEL: z.string().optional().default("")
+  AI_MODEL: z.string().optional().default(""),
+  AI_STT_MODEL: z.string().optional().default("whisper-1")
 });
 
 const parsed = schema.safeParse(process.env);
