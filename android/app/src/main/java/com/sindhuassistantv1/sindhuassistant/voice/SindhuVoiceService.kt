@@ -181,7 +181,7 @@ class SindhuVoiceService : Service() {
         } catch (e: Exception) {
             recording = false
             SindhuVoiceModule.isRunning = false
-            Log.e(TAG, "Could not start Dolphin voice service", e)
+            Log.e(TAG, "Could not start selected voice service", e)
             try { audioRecord?.release() } catch (_: Exception) {}
             try { asr?.release() } catch (_: Exception) {}
             audioRecord = null
