@@ -23,6 +23,17 @@ const me = await json("/api/auth/me", { headers: { Authorization: "Bearer " + re
 assert.equal(me.response.status, 200);
 assert.equal(me.data.user.email, email);
 
+
+const aiUnauthenticated = await json("/api/sindhu/status");
+assert.equal(aiUnauthenticated.response.status, 401, "AI status must require authentication");
+const aiStatus = await json("/api/sindhu/status", {
+  headers: { Authorization: "Bearer " + registered.data.accessToken }
+});
+assert.equal(aiStatus.response.status, 200);
+assert.equal(aiStatus.data.paidFallbackEnabled, false, "paid fallback must remain disabled");
+assert.equal(aiStatus.data.offlineGeneralLLMAvailable, false, "do not claim an unintegrated local LLM");
+assert.ok(!("apiKey" in aiStatus.data) && !("secret" in aiStatus.data), "AI status must never expose secrets");
+
 const loggedIn = await post("/api/auth/login", { email, password });
 assert.equal(loggedIn.response.status, 200);
 assert.ok(loggedIn.data.accessToken && loggedIn.data.refreshToken);
