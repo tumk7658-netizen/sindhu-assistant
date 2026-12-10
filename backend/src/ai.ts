@@ -15,13 +15,13 @@ const geminiApiKey = () => config.GEMINI_API_KEY || config.AI_API_KEY;
 const geminiEndpoint = (model: string) =>
   "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
 
-async function callGemini(model: string, contents: unknown[], signal: AbortSignal) {
+async function callGemini(model: string, contents: unknown[], signal: AbortSignal, systemInstruction?: string) {
   const key = geminiApiKey();
   if (!key) throw new Error("Gemini API key is not configured");
   return fetch(geminiEndpoint(model), {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ contents }),
+    body: JSON.stringify({ contents, ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}) }),
     signal
   });
 }
@@ -43,14 +43,17 @@ aiRouter.post("/chat", async (req, res) => {
       role: item.role === "assistant" ? "model" : "user",
       parts: [{ text: item.text }]
     }));
-    const contents = [
-      { role: "user", parts: [{ text: "You are XASI, a helpful personal AI assistant. Reply in " +
-        (parsed.data.language === "ta" ? "Tamil" : parsed.data.language) +
-        " unless the user asks otherwise." }] },
-      ...history,
-      { role: "user", parts: [{ text: parsed.data.message }] }
-    ];
-    const response = await callGemini(config.AI_MODEL, contents, AbortSignal.timeout(60000));
+    const contents = [...history, { role: "user", parts: [{ text: parsed.data.message }] }]
+      .reduce<Array<{ role: string; parts: Array<{ text: string }> }>>((merged, item) => {
+        const previous = merged[merged.length - 1];
+        if (previous?.role === item.role) previous.parts.push(...item.parts);
+        else merged.push({ role: item.role, parts: [...item.parts] });
+        return merged;
+      }, []);
+    const systemInstruction = "You are XASI, a helpful personal AI assistant. Reply in " +
+      (parsed.data.language === "ta" ? "Tamil" : parsed.data.language) +
+      " unless the user asks otherwise.";
+    const response = await callGemini(config.AI_MODEL, contents, AbortSignal.timeout(60000), systemInstruction);
     if (!response.ok) {
       console.error("Gemini chat returned status", response.status);
       return res.status(502).json({ error: "XASI Gemini chat request failed." });
