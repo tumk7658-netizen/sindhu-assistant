@@ -194,9 +194,13 @@ export default function DevicesScreen() {
                 <Text style={allowed ? styles.secondaryText : styles.smallText}>{allowed ? "அனுமதி நீக்கு" : "கட்டுப்பாட்டை அனுமதி"}</Text>
               </Pressable>
               {allowed ? <View style={styles.actions}>
-                <Pressable style={styles.smallButton} onPress={() => void control(entity, capability as any, {power:"on"})}><Text style={styles.smallText}>ON</Text></Pressable>
-                <Pressable style={styles.smallButton} onPress={() => void control(entity, capability as any, {power:"off"})}><Text style={styles.smallText}>OFF</Text></Pressable>
-                {domain === "media_player" && !isTv ? <Pressable style={styles.smallButton} onPress={() => void control(entity, "media.play", {})}><Text style={styles.smallText}>PLAY</Text></Pressable> : null}
+                {domain === "media_player" && !isTv ? <>
+                  <Pressable style={styles.smallButton} onPress={() => void control(entity, "media.play", {})}><Text style={styles.smallText}>PLAY</Text></Pressable>
+                  <Pressable style={styles.smallButton} onPress={() => void control(entity, "media.pause", {})}><Text style={styles.smallText}>PAUSE</Text></Pressable>
+                </> : <>
+                  <Pressable style={styles.smallButton} onPress={() => void control(entity, capability as any, {power:"on"})}><Text style={styles.smallText}>ON</Text></Pressable>
+                  <Pressable style={styles.smallButton} onPress={() => void control(entity, capability as any, {power:"off"})}><Text style={styles.smallText}>OFF</Text></Pressable>
+                </>}
               </View> : null}
             </View>;
           })}
