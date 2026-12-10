@@ -1,4 +1,5 @@
-import { Router, type Request, type Response as ExpressResponse } from "express";
+import { Router } from "express";
+import type { Request, Response as ExpressResponse } from "express";
 import { z } from "zod";
 import { getAIProviderConfig } from "./config.js";
 import { readAccessToken } from "./security.js";
@@ -32,7 +33,7 @@ function providerReady(provider: ReturnType<typeof getAIProviderConfig>) {
   return Boolean(provider.baseUrl && provider.apiKey && provider.model);
 }
 
-function quotaError(res: ExpressResponse, response: globalThis.Response) {
+function quotaError(res: ExpressResponse, response: { headers: Headers }) {
   const retryAfter = response.headers.get("retry-after");
   if (retryAfter) res.setHeader("Retry-After", retryAfter);
   return res.status(429).json({
