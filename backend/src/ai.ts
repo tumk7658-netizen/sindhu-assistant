@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { Request, Response as ExpressResponse } from "express";
 import { z } from "zod";
-import { getAIProviderConfig } from "./config.js";
+import { config, getAIProviderConfig } from "./config.js";
 import { readAccessToken } from "./security.js";
 
 export const aiRouter = Router();
