@@ -59,6 +59,35 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
         reactContextRef = context
         context.addActivityEventListener(this)
     }
+    @Volatile private var geminiLiveClient: GeminiLiveAudioClient? = null
+
+    @ReactMethod
+    fun startGeminiLive(token: String, model: String, promise: Promise) {
+        if (reactApplicationContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            promise.reject("MICROPHONE_PERMISSION_REQUIRED", "மைக்ரோஃபோன் அனுமதி தேவை")
+            return
+        }
+        try {
+            geminiLiveClient?.stop()
+            val client = GeminiLiveAudioClient(reactApplicationContext) { event, detail ->
+                emitGeminiLiveEvent(event, detail)
+            }
+            geminiLiveClient = client
+            client.connect(token, model)
+            promise.resolve(true)
+        } catch (error: Exception) {
+            geminiLiveClient?.close()
+            geminiLiveClient = null
+            promise.reject("GEMINI_LIVE_START_FAILED", error)
+        }
+    }
+
+    @ReactMethod
+    fun stopGeminiLive(promise: Promise) {
+        try { geminiLiveClient?.stop(); geminiLiveClient = null; promise.resolve(true) }
+        catch (error: Exception) { promise.reject("GEMINI_LIVE_STOP_FAILED", error) }
+    }
+
     // SINDHU_TRANSCRIPT_BRIDGE_V1
     @ReactMethod fun addListener(eventName: String) { }
     @ReactMethod fun removeListeners(count: Int) { }
@@ -145,6 +174,18 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
           catch (_: RuntimeException) { promise.resolve(false) }
     }
     companion object {
+        fun emitGeminiLiveEvent(event: String, detail: String?) {
+            val ctx = reactContextRef ?: return
+            try {
+                val payload = Arguments.createMap().apply {
+                    putString("event", event)
+                    if (detail != null) putString("detail", detail)
+                }
+                ctx.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+                    .emit("onGeminiLiveEvent", payload)
+            } catch (_: Exception) { }
+        }
+
         @Volatile private var reactContextRef: ReactApplicationContext? = null
         private const val TRAVEL_PERMISSION_REQUEST = 7412
 
