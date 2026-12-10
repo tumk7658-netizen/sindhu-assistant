@@ -182,7 +182,7 @@ export class DeviceCapabilityRegistry {
       return { allowed: false, reason: "OBD-II integration is read-only." };
     }
 
-    if (!device.documentedInterface && device.transport !== "bluetooth-classic") {
+    if (!device.documentedInterface) {
       return { allowed: false, reason: "A documented or explicitly authorized device interface is required." };
     }
 
