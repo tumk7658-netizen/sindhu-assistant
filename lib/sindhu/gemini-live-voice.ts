@@ -12,6 +12,7 @@ type LiveTokenResponse = {
 type GeminiLiveNativeModule = {
   startGeminiLive(token: string, model: string): Promise<boolean>;
   stopGeminiLive(): Promise<boolean>;
+  stopListening(): Promise<unknown>;
   addListener(eventName: string): void;
   removeListeners(count: number): void;
 };
@@ -26,6 +27,8 @@ export async function startGeminiLiveVoice(): Promise<void> {
   if (Platform.OS !== "android" || !native) {
     throw new Error("Gemini Live native audio is available on Android only.");
   }
+  // Avoid microphone contention with the preserved legacy Dolphin foreground service.
+  await native.stopListening();
   const session = await apiCall<LiveTokenResponse>("/api/sindhu/live-token", { method: "POST" });
   if (!session.token || !session.model) throw new Error("XASI server returned an invalid Gemini Live session.");
   await native.startGeminiLive(session.token, session.model);
