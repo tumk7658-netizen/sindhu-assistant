@@ -10,7 +10,9 @@ on:
       - "app.json"
       - "android/**"
       - "src/**"
-      - "lib/sindhu/chapter20/**"\n      - "lib/xasi/**"\n      - "docs/XASI_SMART_CHEF_UNIVERSAL_CONTROL.md"
+      - "lib/sindhu/chapter20/**"
+      - "lib/xasi/**"
+      - "docs/XASI_SMART_CHEF_UNIVERSAL_CONTROL.md"
       - "tests/**"
       - ".github/workflows/xasi-native-android-ci.yml"
   workflow_dispatch:
@@ -25,6 +27,8 @@ on:
       - "android/**"
       - "src/**"
       - "lib/sindhu/chapter20/**"
+      - "lib/xasi/**"
+      - "docs/XASI_SMART_CHEF_UNIVERSAL_CONTROL.md"
       - "tests/**"
       - ".github/workflows/xasi-native-android-ci.yml"
 
