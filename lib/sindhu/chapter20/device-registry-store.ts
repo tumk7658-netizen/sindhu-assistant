@@ -34,7 +34,7 @@ export async function recordPairedBluetoothDevice(input: {
     vendor: "Bluetooth",
     model: input.name?.trim() || "Unknown Bluetooth device",
     category: "phone-accessory",
-    transport: input.type === 2 ? "bluetooth-classic" : "ble",
+    transport: input.type === 1 ? "bluetooth-classic" : "ble",
     trust: "paired",
     capabilities: [],
     documentedInterface: false,
@@ -117,4 +117,9 @@ export async function authorizeRegisteredCapability(
   );
   if (!decision.allowed) throw new Error(decision.reason);
   return decision;
+}
+
+export async function removeHomeAssistantDevices() {
+  const records = await readAll();
+  await writeAll(records.filter(item => item.source !== "home-assistant"));
 }
