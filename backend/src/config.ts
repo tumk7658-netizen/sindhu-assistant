@@ -15,6 +15,9 @@ const schema = z.object({
   GROQ_API_KEY: z.string().optional().default(""),
   GROQ_MODEL: z.string().min(1).default("openai/gpt-oss-120b"),
   GROQ_STT_MODEL: z.string().min(1).default("whisper-large-v3-turbo"),
+  // Gemini Live key is server-only; the app receives short-lived, one-use ephemeral tokens.
+  GEMINI_API_KEY: z.string().optional().default(""),
+  GEMINI_LIVE_MODEL: z.string().min(1).default("gemini-3.8-live"),
   // Custom OpenAI-compatible provider is disabled unless AI_PROVIDER=custom is explicit.
   AI_BASE_URL: z.string().url().optional().or(z.literal("")),
   AI_API_KEY: z.string().optional().default(""),
