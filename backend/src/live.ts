@@ -35,7 +35,7 @@ liveRouter.post("/live-token", async (req, res) => {
   const expireTime = new Date(now + 5 * 60 * 1000).toISOString();
   const newSessionExpireTime = new Date(now + 15 * 60 * 1000).toISOString();
   try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/auth_tokens", {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1alpha/auth_tokens", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
