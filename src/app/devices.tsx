@@ -78,7 +78,7 @@ export default function DevicesScreen() {
       onBluetoothEvent("onBleServicesDiscovered", (event: {services:Array<{uuid:string}>}) => setServices(event.services.map(service => service.uuid))),
       onBluetoothEvent("onBleScanError", (event: {code:number}) => Alert.alert("BLE", "Scan error: " + event.code)),
     ];
-    return () => { active = false; subscriptions.forEach(subscription => subscription.remove()); void stopScan(); };
+    return () => { active = false; subscriptions.forEach(subscription => subscription.remove()); void Promise.allSettled([stopBluetoothDiscovery(), stopBleDiscovery()]); };
   }, [refreshPaired, refreshHomeAssistant]);
 
   const startScan = async () => {
