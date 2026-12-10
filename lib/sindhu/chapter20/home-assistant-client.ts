@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
-import { DeviceCapabilityRegistry, type DeviceCapability, type DeviceDescriptor } from "./device-capability-registry";
+import type { DeviceCapability } from "./device-capability-registry";
+import { authorizeRegisteredCapability } from "./device-registry-store";
 
 const ENDPOINT_KEY = "xasi.home-assistant.endpoint.v1";
 const TOKEN_KEY = "xasi.home-assistant.token.v1";
@@ -76,19 +77,7 @@ export async function executeHomeAssistantCapability(
   if (!entityId.includes(".") || capabilityDomain[capability] !== domain) {
     throw new Error("This entity does not support the requested XASI capability.");
   }
-  const descriptor: DeviceDescriptor = {
-    id: entityId, vendor: "Home Assistant", model: entityId,
-    category: domain === "climate" ? "air-conditioner" : domain === "media_player" ? "television" : "smart-home",
-    transport: "wifi-lan", trust: "verified", capabilities: [capability],
-    documentedInterface: true, userConsented: true,
-  };
-  const registry = new DeviceCapabilityRegistry();
-  registry.register(descriptor);
-  const decision = registry.authorize(
-    { deviceId: entityId, capability, parameters },
-    { authenticated: true, grantedCapabilities: [capability], inMotion: false },
-  );
-  if (!decision.allowed) throw new Error(decision.reason);
+  await authorizeRegisteredCapability(entityId, capability, false);
 
   let service: string;
   const data: Record<string, unknown> = { entity_id: entityId };
