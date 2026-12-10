@@ -14,6 +14,7 @@ import { loadSindhuFamilyUiContext } from '@/lib/sindhu/family-ui-controller';
 import type { SindhuFamilyUiContext } from '@/lib/sindhu/family-ui-contract';
 import { speakFamilyVoice, beginSpeakerEnrollment, beginSpeakerVerification, getSpeakerStatus } from '../services/sindhu-voice';
 import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-intents';
+import { addGeminiLiveListener, startGeminiLiveVoice, stopGeminiLiveVoice } from '@/lib/sindhu/gemini-live-voice';
 
 const purple = '#7655E9';
 
@@ -64,12 +65,17 @@ export default function HomeScreen() {
   const [speakerStatus, setSpeakerStatus] = useState('பதிவு செய்யப்படவில்லை');
   const [lastTranscript, setLastTranscript] = useState('');
   useEffect(() => {
+    const liveSub = addGeminiLiveListener((event) => {
+      if (event.event === "input_transcription" || event.event === "output_transcription") {
+        setLastTranscript(event.detail || "");
+      }
+    });
     const sub = onSindhuTranscript((text) => {
       setLastTranscript(text);
       if (parseSindhuTamilProtocolIntent(text)) return;
       void submitText(text);
     });
-    return () => sub.remove();
+    return () => { sub.remove(); liveSub.remove(); };
   }, [submitText]);
 
   const features = [
@@ -224,16 +230,25 @@ export default function HomeScreen() {
             style={styles.mic}
             onPress={async () => {
               if (voiceEnabled) {
+                await stopGeminiLiveVoice();
                 stopSindhuVoice();
                 setVoiceEnabled(false);
                 Alert.alert('சிந்து', 'குரல் சேவை நிறுத்தப்பட்டது.');
               } else {
-                const started = await startSindhuVoice();
-                if (started) {
+                try {
+                  await startGeminiLiveVoice();
                   setVoiceEnabled(true);
-                  Alert.alert('சிந்து', 'குரல் சேவை இயக்கப்பட்டது.');
-                } else {
-                  Alert.alert('சிந்து', 'மைக்ரோஃபோன் மற்றும் அறிவிப்பு அனுமதிகளைச் சரிபார்க்கவும்.');
+                  Alert.alert('XASI Live', 'Gemini Live குரல் இணைப்பு தொடங்கியது. இணைப்பு நிலையை Voice Diagnostics-ல் பார்க்கலாம்.');
+                } catch (liveError) {
+                  // Preserve the existing Dolphin voice engine as a working local fallback.
+                  const started = await startSindhuVoice();
+                  if (started) {
+                    setVoiceEnabled(true);
+                    Alert.alert('சிந்து', 'Gemini Live தற்போது கிடைக்கவில்லை. பழைய Dolphin உள்ளூர் குரல் இயந்திரம் இயக்கப்பட்டது.');
+                  } else {
+                    const reason = liveError instanceof Error ? liveError.message : 'Gemini Live இணைப்பு தோல்வியடைந்தது';
+                    Alert.alert('சிந்து', reason + '\nமைக்ரோஃபோன் அனுமதியையும் சரிபார்க்கவும்.');
+                  }
                 }
               }
             }}
