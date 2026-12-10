@@ -5,3 +5,7 @@ export * from "./official-update-awareness";
 export * from "./live-tv-controller";
 export * from "./digital-services-otp-controller";
 export * from "./ecosystem-controller";
+export * from "./device-capability-registry";
+export * from "./device-registry-store";
+export * from "./android-bluetooth";
+export * from "./home-assistant-client";

@@ -73,7 +73,7 @@ export default function HomeScreen() {
     const sub = onSindhuTranscript((text) => {
       setLastTranscript(text);
       if (parseSindhuTamilProtocolIntent(text)) return;
-      void submitText(text);
+      void handleXasiPhoneVoiceCommand(text).then(result => { if (result.handled) { if (result.message) Speech.speak(result.message, { language: "ta-IN" }); } else { void submitText(text); } }).catch(error => { Alert.alert("XASI அனுமதி / செயல்", error instanceof Error ? error.message : String(error)); });
     });
     return () => { sub.remove(); liveSub.remove(); };
   }, [submitText]);
@@ -117,7 +117,11 @@ export default function HomeScreen() {
             <Text style={styles.brand}>சிந்து</Text>
             <Text style={styles.brandSub}>EA ASSISTANT</Text>
           </View>
-          <Pressable onPress={() => router.push("/account")} style={{marginRight:12,paddingHorizontal:12,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>கணக்கு</Text></Pressable>
+          <Pressable onPress={() => router.push("/map")} style={{marginRight:7,paddingHorizontal:10,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>🗺️</Text></Pressable>
+          <Pressable onPress={() => router.push("/devices")} style={{marginRight:7,paddingHorizontal:10,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>🔗</Text></Pressable>
+          <Pressable onPress={() => router.push("/chef")} style={{marginRight:7,paddingHorizontal:10,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>🍲</Text></Pressable>
+          <Pressable onPress={() => router.push("/automation")} style={{marginRight:7,paddingHorizontal:10,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>⚙️</Text></Pressable>
+          <Pressable onPress={() => router.push("/account")} style={{marginRight:8,paddingHorizontal:10,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>கணக்கு</Text></Pressable>
           <View style={styles.status}>
             <View style={styles.dot}/>
             <Text style={styles.statusText}>தயார்</Text>

@@ -12,7 +12,9 @@ class SindhuNativePackage : ReactPackage {
     ): List<NativeModule> {
         return listOf(
             SindhuDeviceModule(reactContext),
-            SindhuBiometricModule(reactContext)
+            SindhuBiometricModule(reactContext),
+            SindhuBluetoothModule(reactContext),
+            XasiPhoneControlModule(reactContext)
         )
     }
 
