@@ -39,7 +39,7 @@ class GeminiLiveAudioClient(
 
     fun connect(token: String, model: String) {
         require(token.isNotBlank() && model.isNotBlank()) { "Live token and model are required" }
-        stopInternal(false)
+        stopInternal(true)
         running.set(true)
         emit("connecting", null)
         val request = Request.Builder().url(URL).header("Authorization", "Bearer " + token).build()
@@ -47,6 +47,7 @@ class GeminiLiveAudioClient(
             override fun onOpen(ws: WebSocket, response: Response) {
                 val cfg = JSONObject().put("model", if (model.startsWith("models/")) model else "models/" + model)
                     .put("generationConfig", JSONObject().put("responseModalities", org.json.JSONArray().put("AUDIO")))
+                    .put("systemInstruction", JSONObject().put("parts", org.json.JSONArray().put(JSONObject().put("text", "You are XASI, a voice-first personal assistant. Speak naturally in Tamil or Tamil-English matching the user. Keep replies concise and conversational. Listen for interruptions and yield immediately when the user speaks."))))
                     .put("inputAudioTranscription", JSONObject())
                     .put("outputAudioTranscription", JSONObject())
                     .put("sessionResumption", JSONObject().apply { resumptionHandle?.let { put("handle", it) } })
@@ -115,9 +116,9 @@ class GeminiLiveAudioClient(
                         pcm[i * 2] = (v and 255).toByte()
                         pcm[i * 2 + 1] = ((v shr 8) and 255).toByte()
                     }
-                    val msg = JSONObject().put("realtimeInput", JSONObject().put("mediaChunks",
-                        org.json.JSONArray().put(JSONObject().put("mimeType", "audio/pcm;rate=16000")
-                            .put("data", Base64.encodeToString(pcm, Base64.NO_WRAP)))))
+                    val msg = JSONObject().put("realtimeInput",
+                        JSONObject().put("audio", JSONObject().put("mimeType", "audio/pcm;rate=16000")
+                            .put("data", Base64.encodeToString(pcm, Base64.NO_WRAP))))
                     if (socket?.send(msg.toString()) != true) { emit("error", "Gemini audio send failed"); break }
                 }
             }
