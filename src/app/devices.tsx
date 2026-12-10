@@ -13,7 +13,7 @@ import {
   saveHomeAssistantConnection, type HomeAssistantState,
 } from "@/lib/sindhu/chapter20/home-assistant-client";
 import {
-  listRegisteredDevices, recordPairedBluetoothDevice,
+  listRegisteredDevices, recordPairedBluetoothDevice, removeHomeAssistantDevices,
   setDeviceControlConsent, syncHomeAssistantEntities, type StoredDeviceRecord,
 } from "@/lib/sindhu/chapter20/device-registry-store";
 
@@ -204,7 +204,7 @@ export default function DevicesScreen() {
             </View>;
           })}
           <Text style={styles.note}>Matter சாதனங்களை முதலில் Home Assistant-ன் Matter integration/Matter Server-ல் commission செய்ய வேண்டும். XASI இங்கே அதன் local entity API-ஐ மட்டுமே பயன்படுத்துகிறது; Home Assistant Cloud தேவையில்லை.</Text>
-          {haConnected ? <Pressable onPress={() => void clearHomeAssistantConnection().then(() => {setHaConnected(false);setEntities([]);})}><Text style={styles.link}>Home Assistant இணைப்பை நீக்கு</Text></Pressable> : null}
+          {haConnected ? <Pressable onPress={() => void clearHomeAssistantConnection().then(removeHomeAssistantDevices).then(async () => {setHaConnected(false);setEntities([]);setRegistry(await listRegisteredDevices());})}><Text style={styles.link}>Home Assistant இணைப்பை நீக்கு</Text></Pressable> : null}
         </View>
         <Text style={styles.footer}>PAIRING REQUIRES USER CONSENT · ₹0 LOCAL-FIRST</Text>
       </ScrollView>
