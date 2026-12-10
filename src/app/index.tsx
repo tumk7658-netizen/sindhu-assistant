@@ -73,7 +73,7 @@ export default function HomeScreen() {
     const sub = onSindhuTranscript((text) => {
       setLastTranscript(text);
       if (parseSindhuTamilProtocolIntent(text)) return;
-      void submitText(text);
+      void handleXasiPhoneVoiceCommand(text).then(result => { if (result.handled) { if (result.message) Speech.speak(result.message, { language: "ta-IN" }); } else { void submitText(text); } }).catch(error => { Alert.alert("XASI அனுமதி / செயல்", error instanceof Error ? error.message : String(error)); });
     });
     return () => { sub.remove(); liveSub.remove(); };
   }, [submitText]);
