@@ -11,6 +11,21 @@ const inputSchema = z.object({
   history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(4000) })).max(12).default([])
 });
 
+const geminiApiKey = () => config.GEMINI_API_KEY || config.AI_API_KEY;
+const geminiEndpoint = (model: string) =>
+  "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
+
+async function callGemini(model: string, contents: unknown[], signal: AbortSignal, systemInstruction?: string) {
+  const key = geminiApiKey();
+  if (!key) throw new Error("Gemini API key is not configured");
+  return fetch(geminiEndpoint(model), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({ contents, ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}) }),
+    signal
+  });
+}
+
 aiRouter.post("/chat", async (req, res) => {
   const auth = req.headers.authorization;
   if (!auth?.startsWith("Bearer ")) return res.status(401).json({ error: "Sign in to use XASI AI." });
@@ -19,34 +34,40 @@ aiRouter.post("/chat", async (req, res) => {
 
   const parsed = inputSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid chat request." });
-  if (!config.AI_BASE_URL || !config.AI_API_KEY || !config.AI_MODEL) {
-    return res.status(503).json({ error: "XASI online AI provider is not configured yet." });
+  if (!geminiApiKey() || !config.AI_MODEL) {
+    return res.status(503).json({ error: "XASI Gemini AI provider is not configured yet." });
   }
 
   try {
-    const messages = [
-      { role: "system", content: "You are XASI, a helpful personal AI assistant. Reply in " + (parsed.data.language === "ta" ? "Tamil" : parsed.data.language) + " unless the user asks otherwise." },
-      ...parsed.data.history.map(item => ({ role: item.role, content: item.text })),
-      { role: "user", content: parsed.data.message }
-    ];
-    const baseUrl = config.AI_BASE_URL.replace(/\/+$/, "");
-    const response = await fetch(baseUrl + "/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + config.AI_API_KEY },
-      body: JSON.stringify({ model: config.AI_MODEL, messages, temperature: 0.7 }),
-      signal: AbortSignal.timeout(60000)
-    });
+    const history = parsed.data.history.map(item => ({
+      role: item.role === "assistant" ? "model" : "user",
+      parts: [{ text: item.text }]
+    }));
+    const contents = [...history, { role: "user", parts: [{ text: parsed.data.message }] }]
+      .reduce<Array<{ role: string; parts: Array<{ text: string }> }>>((merged, item) => {
+        const previous = merged[merged.length - 1];
+        if (previous?.role === item.role) previous.parts.push(...item.parts);
+        else merged.push({ role: item.role, parts: [...item.parts] });
+        return merged;
+      }, []);
+    const systemInstruction = "You are XASI, a helpful personal AI assistant. Reply in " +
+      (parsed.data.language === "ta" ? "Tamil" : parsed.data.language) +
+      " unless the user asks otherwise.";
+    const response = await callGemini(config.AI_MODEL, contents, AbortSignal.timeout(60000), systemInstruction);
     if (!response.ok) {
-      console.error("AI provider returned status", response.status);
-      return res.status(502).json({ error: "XASI AI provider request failed." });
+      console.error("Gemini chat returned status", response.status);
+      return res.status(502).json({ error: "XASI Gemini chat request failed." });
     }
-    const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-    const reply = data.choices?.[0]?.message?.content?.trim();
-    if (!reply) return res.status(502).json({ error: "XASI AI provider returned an empty response." });
+    const data = await response.json() as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
+    };
+    const reply = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "").join("").trim();
+    if (!reply) return res.status(502).json({ error: "XASI Gemini returned an empty response." });
     return res.json({ text: reply, language: parsed.data.language });
   } catch (error) {
-    console.error("XASI AI request failed", error instanceof Error ? error.message : "unknown error");
-    return res.status(504).json({ error: "XASI AI provider timed out or is unavailable." });
+    console.error("XASI Gemini chat failed", error instanceof Error ? error.message : "unknown error");
+    return res.status(504).json({ error: "XASI Gemini chat timed out or is unavailable." });
   }
 });
 
@@ -64,31 +85,36 @@ aiRouter.post("/transcribe", async (req, res) => {
 
   const parsed = transcriptionSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid audio request." });
-  if (!config.AI_BASE_URL || !config.AI_API_KEY) {
-    return res.status(503).json({ error: "XASI speech provider is not configured yet." });
+  if (!geminiApiKey()) {
+    return res.status(503).json({ error: "XASI Gemini speech provider is not configured yet." });
   }
 
   try {
-    const bytes = Buffer.from(parsed.data.audioBase64, "base64");
-    const form = new FormData();
-    form.append("model", config.AI_STT_MODEL);
-    form.append("language", parsed.data.language);
-    form.append("file", new Blob([bytes], { type: parsed.data.mimeType }), "xasi-recording");
-    const response = await fetch(config.AI_BASE_URL.replace(/\/+$/, "") + "/audio/transcriptions", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + config.AI_API_KEY },
-      body: form,
-      signal: AbortSignal.timeout(60000)
-    });
+    const mimeType = parsed.data.mimeType.split(";")[0].trim();
+    const prompt = "Transcribe the attached audio accurately. The spoken language is " +
+      (parsed.data.language === "ta" ? "Tamil" : parsed.data.language) +
+      ". Return only the transcription text in the original spoken language. Do not translate or summarize.";
+    const response = await callGemini(
+      config.AI_STT_MODEL || config.AI_MODEL || "gemini-3.8-flash",
+      [{ role: "user", parts: [
+        { text: prompt },
+        { inlineData: { mimeType, data: parsed.data.audioBase64 } }
+      ] }],
+      AbortSignal.timeout(60000)
+    );
     if (!response.ok) {
-      console.error("XASI speech provider returned status", response.status);
-      return res.status(502).json({ error: "XASI speech provider request failed." });
+      console.error("Gemini transcription returned status", response.status);
+      return res.status(502).json({ error: "XASI Gemini transcription request failed." });
     }
-    const result = await response.json() as { text?: string };
-    if (!result.text?.trim()) return res.status(502).json({ error: "XASI speech provider returned no transcript." });
-    return res.json({ text: result.text.trim(), language: parsed.data.language });
+    const data = await response.json() as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
+    };
+    const transcript = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "").join("").trim();
+    if (!transcript) return res.status(502).json({ error: "XASI Gemini returned no transcription." });
+    return res.json({ text: transcript, language: parsed.data.language });
   } catch (error) {
-    console.error("XASI transcription failed", error instanceof Error ? error.message : "unknown error");
-    return res.status(504).json({ error: "XASI speech provider timed out or is unavailable." });
+    console.error("XASI Gemini transcription failed", error instanceof Error ? error.message : "unknown error");
+    return res.status(504).json({ error: "XASI Gemini transcription timed out or is unavailable." });
   }
 });

@@ -22,6 +22,8 @@ app.use(cors({
   methods: ["GET", "POST"],
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
+// Audio payloads are base64-encoded and need a larger parser limit; keep it scoped to transcription only.
+app.use("/api/sindhu/transcribe", express.json({ limit: "32mb" }));
 app.use(express.json({ limit: "32kb" }));
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/sindhu", rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false }));
@@ -34,7 +36,7 @@ app.get("/health", async (_req, res) => {
       status: "ok",
       service: "xasi-api",
       database: "connected",
-      aiConfigured: Boolean(config.AI_BASE_URL && config.AI_API_KEY && config.AI_MODEL)
+      aiConfigured: Boolean((config.GEMINI_API_KEY || config.AI_API_KEY) && config.AI_MODEL)
     });
   } catch (error) {
     console.error("Healthcheck database query failed", error instanceof Error ? error.message : "unknown error");

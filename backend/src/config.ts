@@ -11,9 +11,10 @@ const schema = z.object({
   OAUTH_CLIENT_ID: z.string().min(1).default("xasi-android"),
   OAUTH_REDIRECT_URIS: z.string().default("xasi://oauth/callback"),
   AI_BASE_URL: z.string().url().optional().or(z.literal("")),
+  GEMINI_API_KEY: z.string().optional().default(""),
   AI_API_KEY: z.string().optional().default(""),
   AI_MODEL: z.string().optional().default(""),
-  AI_STT_MODEL: z.string().optional().default("whisper-1")
+  AI_STT_MODEL: z.string().optional().default("gemini-3.8-flash")
 });
 
 const parsed = schema.safeParse(process.env);

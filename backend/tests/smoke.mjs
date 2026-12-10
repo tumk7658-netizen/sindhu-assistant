@@ -27,6 +27,22 @@ const loggedIn = await post("/api/auth/login", { email, password });
 assert.equal(loggedIn.response.status, 200);
 assert.ok(loggedIn.data.accessToken && loggedIn.data.refreshToken);
 
+const authHeader = { Authorization: "Bearer " + loggedIn.data.accessToken };
+const unauthenticatedChat = await post("/api/sindhu/chat", { message: "வணக்கம்", language: "ta" });
+assert.equal(unauthenticatedChat.response.status, 401, "chat must require authentication");
+const unauthenticatedTranscription = await post("/api/sindhu/transcribe", {
+  audioBase64: Buffer.from("test-audio-placeholder").toString("base64"),
+  mimeType: "audio/mp4", language: "ta"
+});
+assert.equal(unauthenticatedTranscription.response.status, 401, "transcription must require authentication");
+const configuredChat = await post("/api/sindhu/chat", { message: "வணக்கம்", language: "ta" }, authHeader);
+assert.equal(configuredChat.response.status, 503, "chat must report missing Gemini credentials cleanly in CI");
+const configuredTranscription = await post("/api/sindhu/transcribe", {
+  audioBase64: Buffer.from("test-audio-placeholder").toString("base64"),
+  mimeType: "audio/mp4", language: "ta"
+}, authHeader);
+assert.equal(configuredTranscription.response.status, 503, "transcription must report missing Gemini credentials cleanly in CI");
+
 const refreshed = await post("/api/auth/refresh", { refreshToken: loggedIn.data.refreshToken });
 assert.equal(refreshed.response.status, 200);
 assert.ok(refreshed.data.refreshToken);
@@ -82,4 +98,4 @@ const reusedCode = await post("/oauth/token", {
 });
 assert.equal(reusedCode.response.status, 400, "OAuth authorization code must be single-use");
 
-console.log("PASS: register, login, /me session, refresh rotation, logout, OAuth PKCE and one-time code exchange");
+console.log("PASS: register, login, /me session, refresh rotation, logout, OAuth PKCE, one-time code exchange, protected Gemini chat and transcription routes");
