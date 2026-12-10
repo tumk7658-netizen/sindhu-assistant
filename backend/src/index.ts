@@ -25,8 +25,9 @@ app.use(cors({
 }));
 app.use(express.json({ limit: "32mb" }));
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
-// General app APIs retain a reasonable guard; the Groq chat route has stricter provider-aligned limits below.
+// General app APIs retain a reasonable guard; AI endpoints have additional provider-aligned limits.
 app.use("/api/sindhu", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }));
+app.use("/api/sindhu/live-token", rateLimit({ windowMs: 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/sindhu/chat", rateLimit({
   windowMs: 60 * 1000,
   limit: 25,
