@@ -67,6 +67,8 @@ const capabilityDomain: Partial<Record<DeviceCapability, string>> = {
   "home.tv.power": "media_player", "home.tv.volume": "media_player", "home.tv.input": "media_player",
   "home.ac.power": "climate", "home.ac.mode": "climate", "home.ac.setpoint": "climate",
   "home.light.power": "light",
+  "home.switch.power": "switch",
+  "home.fan.power": "fan",
 };
 
 export async function executeHomeAssistantCapability(
@@ -84,7 +86,9 @@ export async function executeHomeAssistantCapability(
   switch (capability) {
     case "home.tv.power":
     case "home.ac.power":
-    case "home.light.power": {
+    case "home.light.power":
+    case "home.switch.power":
+    case "home.fan.power": {
       const on = parameters.power === "on" || parameters.power === true;
       service = on ? "turn_on" : "turn_off";
       break;
