@@ -116,3 +116,22 @@ Examples of capabilities (only if the actual device advertises/supports them): T
 ## Current status
 
 This document is an architecture and compliance plan. It does not claim that Matter, Home Assistant, Android Auto, OBD-II, TVS TFT or smart-appliance adapters have been implemented or hardware-tested. No paid service or billing setup is part of the design.
+
+## Implementation snapshot (2026-12-10)
+
+Implemented in the XASI branch:
+- MapLibre React Native `11.5.2` is declared in `package.json`, its Expo config plugin is enabled, and a Madurai-centered native map route is present using the OpenFreeMap Liberty style. The Android project already has New Architecture enabled.
+- Android native Bluetooth module supports user-triggered Classic discovery, Android-owned pairing dialogs, paired-device listing, BLE scan, GATT connection, and service/characteristic discovery. It deliberately does not send arbitrary characteristic writes.
+- Runtime Bluetooth permission requests are scoped to nearby-device discovery/connection; legacy location permission is requested only on older Android releases.
+- Device registry metadata is stored locally with Expo SecureStore. Newly paired Bluetooth devices remain in the paired/unverified state with no inferred control capabilities.
+- Local Home Assistant REST integration stores the local endpoint and token in SecureStore, discovers supported entities, and requires explicit per-entity control consent. Matter devices are expected to be commissioned by Home Assistant's Matter integration/Matter Server first; XASI then controls the resulting local Home Assistant entities.
+- A native Android map route and Device Hub route are linked from the home screen.
+- A GitHub Actions workflow is prepared for lockfile synchronization, Expo diagnostics, TypeScript checks, unit tests, Android release APK build and APK signature verification.
+
+Not yet verified:
+- The native package has not yet been installed by a successful `npm ci` in CI; `package-lock.json` must be generated and committed by the CI workflow.
+- No successful Gradle build, APK signature verification, APK install, or physical Android/Bluetooth/Matter test has been observed yet.
+- The TVS official API request exists as a Gmail draft and repository template; it has not been sent. The TFT adapter remains disabled until TVS grants written authorization or publishes a supported API.
+- The Home Assistant adapter has not been tested against a real local Home Assistant/Matter Server instance.
+
+Never describe any of the above unverified items as installed, built, paired or hardware-tested until the corresponding CI/hardware evidence is available.
