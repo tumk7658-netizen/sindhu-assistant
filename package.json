@@ -50,7 +50,9 @@
   "scripts": {
     "android": "expo run:android",
     "lint": "expo lint",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "typecheck": "tsc --noEmit",
+    "test:device-registry": "vitest run tests/device-capability-registry.test.ts"
   },
   "private": true
 }
