@@ -14,6 +14,7 @@ import { loadSindhuFamilyUiContext } from '@/lib/sindhu/family-ui-controller';
 import type { SindhuFamilyUiContext } from '@/lib/sindhu/family-ui-contract';
 import { speakFamilyVoice, beginSpeakerEnrollment, beginSpeakerVerification, getSpeakerStatus } from '../services/sindhu-voice';
 import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-intents';
+import { handleXasiPhoneVoiceCommand } from "@/lib/xasi/phone-control/voice-command-router";
 import { addGeminiLiveListener, startGeminiLiveVoice, stopGeminiLiveVoice } from '@/lib/sindhu/gemini-live-voice';
 
 const purple = '#7655E9';
