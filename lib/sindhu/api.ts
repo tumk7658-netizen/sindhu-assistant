@@ -25,3 +25,22 @@ export function transcribeSindhu(input: {
     body: JSON.stringify(input),
   });
 }
+
+
+export type SindhuAIStatus = {
+  provider: "groq" | "custom";
+  model: string | null;
+  onlineConfigured: boolean;
+  paidFallbackEnabled: false;
+  offlineCapabilities: string[];
+  offlineGeneralLLMAvailable: boolean;
+  quotaPolicy: {
+    maxRequestsPerMinute: number;
+    maxRequestsPerDay: number;
+    automaticPaidFallback: false;
+  };
+};
+
+export function getSindhuAIStatus(): Promise<SindhuAIStatus> {
+  return apiCall<SindhuAIStatus>("/api/sindhu/status", { method: "GET" });
+}
