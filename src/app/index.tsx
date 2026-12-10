@@ -117,8 +117,8 @@ export default function HomeScreen() {
             <Text style={styles.brand}>சிந்து</Text>
             <Text style={styles.brandSub}>EA ASSISTANT</Text>
           </View>
-          <Pressable onPress={() => router.push("/map")} style={{marginRight:7,paddingHorizontal:10,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>Map</Text></Pressable>
-          <Pressable onPress={() => router.push("/devices")} style={{marginRight:7,paddingHorizontal:10,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>Devices</Text></Pressable>
+          <Pressable onPress={() => router.push("/map")} style={{marginRight:7,paddingHorizontal:10,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>🗺️</Text></Pressable>
+          <Pressable onPress={() => router.push("/devices")} style={{marginRight:7,paddingHorizontal:10,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>🔗</Text></Pressable>
           <Pressable onPress={() => router.push("/account")} style={{marginRight:8,paddingHorizontal:10,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>கணக்கு</Text></Pressable>
           <View style={styles.status}>
             <View style={styles.dot}/>
