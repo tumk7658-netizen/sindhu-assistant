@@ -84,6 +84,7 @@ class GeminiLiveAudioClient(
             }
             override fun onMessage(ws: WebSocket, bytes: ByteString) { Log.d(TAG, "Binary Live frame received") }
             override fun onClosing(ws: WebSocket, code: Int, reason: String) { ws.close(code, reason); emit("closing", reason) }
+            override fun onClosed(ws: WebSocket, code: Int, reason: String) { emit("closed", "code=" + code + " reason=" + reason) }
             override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
                 setupReady = false
                 stopAudioIo()
@@ -166,7 +167,9 @@ class GeminiLiveAudioClient(
         captureThread = null
     }
     private fun stopInternal(closeSocket: Boolean) {
-        running.set(false); setupReady = false
+        running.set(false)
+        if (setupReady) socket?.send(JSONObject().put("realtimeInput", JSONObject().put("audioStreamEnd", true)).toString())
+        setupReady = false
         if (closeSocket) socket?.close(1000, "Client stopped")
         socket = null
         stopAudioIo()
