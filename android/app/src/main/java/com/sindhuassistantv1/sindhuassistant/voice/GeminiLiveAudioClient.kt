@@ -116,12 +116,16 @@ class GeminiLiveAudioClient(
             check(mic.state == AudioRecord.STATE_INITIALIZED) { "Microphone initialization failed" }
             recorder = mic
             mic.startRecording()
-            if (AcousticEchoCanceler.isAvailable()) {
-                echoCanceler = AcousticEchoCanceler.create(mic.audioSessionId)?.apply { enabled = true }
-            }
-            if (NoiseSuppressor.isAvailable()) {
-                noiseSuppressor = NoiseSuppressor.create(mic.audioSessionId)?.apply { enabled = true }
-            }
+            try {
+                if (AcousticEchoCanceler.isAvailable()) {
+                    echoCanceler = AcousticEchoCanceler.create(mic.audioSessionId)?.apply { enabled = true }
+                }
+            } catch (effectError: Exception) { Log.w(TAG, "Echo cancellation unavailable", effectError) }
+            try {
+                if (NoiseSuppressor.isAvailable()) {
+                    noiseSuppressor = NoiseSuppressor.create(mic.audioSessionId)?.apply { enabled = true }
+                }
+            } catch (effectError: Exception) { Log.w(TAG, "Noise suppression unavailable", effectError) }
             captureThread = thread(name = "XasiGeminiMic", priority = Thread.MAX_PRIORITY) {
                 val samples = ShortArray(CHUNK_SAMPLES)
                 while (running.get() && setupReady && recorder === mic) {
