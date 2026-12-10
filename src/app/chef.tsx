@@ -6,12 +6,14 @@ import {RECIPE_CATALOG,Recipe,scaleIngredient,searchRecipes} from "@/lib/xasi/ch
 import {startSindhuVoice,stopSindhuVoice,onSindhuTranscript} from "@/services/sindhu-voice";
 
 export default function ChefScreen(){
- const voiceSub=useRef<{remove:()=>void}|null>(null);\n const [query,setQuery]=useState("");const [recipe,setRecipe]=useState<Recipe|null>(null);const [servings,setServings]=useState(2);const [step,setStep]=useState(0);const [live,setLive]=useState(false);const [speaking,setSpeaking]=useState(false);
+ const voiceSub=useRef<{remove:()=>void}|null>(null);
+ const [query,setQuery]=useState("");const [recipe,setRecipe]=useState<Recipe|null>(null);const [servings,setServings]=useState(2);const [step,setStep]=useState(0);const [live,setLive]=useState(false);const [speaking,setSpeaking]=useState(false);
  const results=useMemo(()=>searchRecipes(query),[query]);
  const say=(text:string)=>{Speech.stop();setSpeaking(true);Speech.speak(text,{language:"ta-IN",rate:0.9,onDone:()=>setSpeaking(false),onStopped:()=>setSpeaking(false),onError:()=>setSpeaking(false)});};
  const choose=(r:Recipe)=>{Speech.stop();setRecipe(r);setServings(r.servings);setStep(0);say(r.name+" சமையலைத் தொடங்கலாம். முதலில் தேவையான பொருட்களைப் பார்ப்போம்.");};
  const speakStep=(index:number)=>{if(!recipe)return;const s=recipe.steps[index];if(!s)return;say("படி "+(index+1)+". "+s.title+". "+s.instruction+(s.heat?" தீ அளவு: "+s.heat:"")+(s.durationMinutes?" சுமார் "+s.durationMinutes+" நிமிடங்கள்.":""));};
- const stop=()=>{Speech.stop();setSpeaking(false);voiceSub.current?.remove();voiceSub.current=null;void stopSindhuVoice();setLive(false);};\n useEffect(()=>()=>{voiceSub.current?.remove();voiceSub.current=null;Speech.stop();void stopSindhuVoice();},[]);
+ const stop=()=>{Speech.stop();setSpeaking(false);voiceSub.current?.remove();voiceSub.current=null;void stopSindhuVoice();setLive(false);};
+ useEffect(()=>()=>{voiceSub.current?.remove();voiceSub.current=null;Speech.stop();void stopSindhuVoice();},[]);
  const startLive=async()=>{if(voiceSub.current){say("குரல் வழிகாட்டல் ஏற்கனவே செயலில் உள்ளது.");return;}const ok=await startSindhuVoice();if(!ok){Alert.alert("குரல் அனுமதி","மைக்ரோஃபோன் அனுமதியை வழங்கி மீண்டும் முயற்சிக்கவும்.");return;}setLive(true);voiceSub.current=onSindhuTranscript((raw)=>{const t=raw.toLowerCase();if(/அடுத்து|next|தொடரு/.test(t)){setStep(v=>{const n=Math.min((recipe?.steps.length??1)-1,v+1);if(recipe)speakStep(n);return n;});}else if(/மீண்டும்|repeat|திரும்ப/.test(t)){speakStep(step);}else if(/நிறுத்து|stop|போதும்/.test(t)){Speech.stop();setSpeaking(false);}else if(/பொருட்கள்|ingredients|என்னென்ன/.test(t)&&recipe){say(recipe.ingredients.map(i=>i.name+" "+scaleIngredient(i.amount,recipe.servings,servings)+" "+i.unit).join(", "));}else if(/அளவு|quantity|எவ்வளவு/.test(t)&&recipe){say(recipe.ingredients.map(i=>i.name+" "+scaleIngredient(i.amount,recipe.servings,servings)+" "+i.unit).join(", "));}else if(/முடிந்தது|done|அடுத்த படி/.test(t)){setStep(v=>{const n=Math.min((recipe?.steps.length??1)-1,v+1);if(recipe)speakStep(n);return n;});}});};
  const ingredients=recipe?.ingredients??[];
  return <SafeAreaView style={s.page}><ScrollView contentContainerStyle={s.content}>
