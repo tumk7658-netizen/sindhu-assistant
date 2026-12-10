@@ -68,7 +68,7 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
             return
         }
         try {
-            geminiLiveClient?.stop()
+            geminiLiveClient?.close()
             val client = GeminiLiveAudioClient(reactApplicationContext) { event, detail ->
                 emitGeminiLiveEvent(event, detail)
             }
@@ -84,7 +84,7 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
 
     @ReactMethod
     fun stopGeminiLive(promise: Promise) {
-        try { geminiLiveClient?.stop(); geminiLiveClient = null; promise.resolve(true) }
+        try { geminiLiveClient?.close(); geminiLiveClient = null; promise.resolve(true) }
         catch (error: Exception) { promise.reject("GEMINI_LIVE_STOP_FAILED", error) }
     }
 
