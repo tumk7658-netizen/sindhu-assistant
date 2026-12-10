@@ -10,6 +10,7 @@ import { authRouter } from "./auth.js";
 import { portalRouter } from "./portal.js";
 import { oauthRouter } from "./oauth.js";
 import { aiRouter } from "./ai.js";
+import { liveRouter } from "./live.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -60,6 +61,7 @@ app.get("/health", async (_req, res) => {
   }
 });
 app.use("/api/auth", authRouter);
+app.use("/api/sindhu", liveRouter);
 app.use("/api/sindhu", aiRouter);
 app.use("/portal", portalRouter);
 app.use("/oauth", oauthRouter);
