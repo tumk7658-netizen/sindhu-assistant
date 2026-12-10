@@ -3,6 +3,8 @@ package com.sindhuassistantv1.sindhuassistant.voice
 import android.Manifest
 import android.content.pm.PackageManager
 import android.media.*
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -33,6 +35,8 @@ class GeminiLiveAudioClient(
     @Volatile private var socket: WebSocket? = null
     @Volatile private var recorder: AudioRecord? = null
     @Volatile private var player: AudioTrack? = null
+    @Volatile private var echoCanceler: AcousticEchoCanceler? = null
+    @Volatile private var noiseSuppressor: NoiseSuppressor? = null
     @Volatile private var captureThread: Thread? = null
     @Volatile private var setupReady = false
     @Volatile private var resumptionHandle: String? = null
@@ -92,6 +96,7 @@ class GeminiLiveAudioClient(
             override fun onClosed(ws: WebSocket, code: Int, reason: String) { emit("closed", "code=" + code + " reason=" + reason) }
             override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
                 setupReady = false
+                running.set(false)
                 stopAudioIo()
                 if (running.get()) emit("error", t.message ?: "Gemini Live connection failed")
             }
@@ -111,6 +116,12 @@ class GeminiLiveAudioClient(
             check(mic.state == AudioRecord.STATE_INITIALIZED) { "Microphone initialization failed" }
             recorder = mic
             mic.startRecording()
+            if (AcousticEchoCanceler.isAvailable()) {
+                echoCanceler = AcousticEchoCanceler.create(mic.audioSessionId)?.apply { enabled = true }
+            }
+            if (NoiseSuppressor.isAvailable()) {
+                noiseSuppressor = NoiseSuppressor.create(mic.audioSessionId)?.apply { enabled = true }
+            }
             captureThread = thread(name = "XasiGeminiMic", priority = Thread.MAX_PRIORITY) {
                 val samples = ShortArray(CHUNK_SAMPLES)
                 while (running.get() && setupReady && recorder === mic) {
@@ -164,6 +175,10 @@ class GeminiLiveAudioClient(
         try { recorder?.stop() } catch (_: Exception) {}
         try { recorder?.release() } catch (_: Exception) {}
         recorder = null
+        try { echoCanceler?.release() } catch (_: Exception) {}
+        echoCanceler = null
+        try { noiseSuppressor?.release() } catch (_: Exception) {}
+        noiseSuppressor = null
         synchronized(playbackLock) {
             try { player?.pause(); player?.flush(); player?.stop() } catch (_: Exception) {}
             try { player?.release() } catch (_: Exception) {}
