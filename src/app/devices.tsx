@@ -60,7 +60,6 @@ export default function DevicesScreen() {
       if (status.endpoint) setHaEndpoint(status.endpoint);
       if (status.configured) void refreshHomeAssistant().catch(() => setHaConnected(false));
     });
-    void refreshPaired();
     const subscriptions = [
       onBluetoothEvent("onClassicDeviceFound", (device: FoundDevice) => setFound(current => current.some(item => item.address === device.address) ? current : [...current, device])),
       onBluetoothEvent("onBleDeviceFound", (device: FoundDevice) => setFound(current => {
@@ -79,7 +78,7 @@ export default function DevicesScreen() {
       onBluetoothEvent("onBleServicesDiscovered", (event: {services:Array<{uuid:string}>}) => setServices(event.services.map(service => service.uuid))),
       onBluetoothEvent("onBleScanError", (event: {code:number}) => Alert.alert("BLE", "Scan error: " + event.code)),
     ];
-    return () => { active = false; subscriptions.forEach(subscription => subscription.remove()); };
+    return () => { active = false; subscriptions.forEach(subscription => subscription.remove()); void stopScan(); };
   }, [refreshPaired, refreshHomeAssistant]);
 
   const startScan = async () => {
@@ -120,7 +119,7 @@ export default function DevicesScreen() {
       setRegistry(await listRegisteredDevices());
     } catch (error) { Alert.alert("Device Registry", error instanceof Error ? error.message : "பிழை"); }
   };
-  const control = async (entity: HomeAssistantState, capability: "home.tv.power" | "home.ac.power" | "home.light.power" | "media.play" | "media.pause", parameters: Record<string,string|number|boolean>) => {
+  const control = async (entity: HomeAssistantState, capability: "home.tv.power" | "home.ac.power" | "home.light.power" | "home.switch.power" | "home.fan.power" | "media.play" | "media.pause", parameters: Record<string,string|number|boolean>) => {
     try {
       await executeHomeAssistantCapability(entity.entity_id, capability, parameters);
       await refreshHomeAssistant();
@@ -152,7 +151,7 @@ export default function DevicesScreen() {
               {(device.type === 2 || device.type === 3) ? <Pressable style={styles.smallButton} onPress={() => void connectBleDevice(device.address)}><Text style={styles.smallText}>GATT</Text></Pressable> : null}
             </View>
           ))}
-          <Text style={styles.section}>Pair செய்யப்பட்டவை</Text>
+          <View style={styles.sectionRow}><Text style={styles.section}>Pair செய்யப்பட்டவை</Text><Pressable onPress={() => void refreshPaired()}><Text style={styles.link}>Refresh</Text></Pressable></View>
           {paired.map(device => (
             <View key={device.address} style={styles.device}>
               <View style={{flex:1}}>
@@ -180,11 +179,11 @@ export default function DevicesScreen() {
             <Pressable style={styles.secondary} onPress={() => void refreshHomeAssistant().catch(error => Alert.alert("HA", String(error)))}><Text style={styles.secondaryText}>Refresh</Text></Pressable>
           </View>
           {haConnected ? <Text style={styles.good}>Home Assistant API இணைக்கப்பட்டுள்ளது · {entities.length} entities</Text> : <Text style={styles.note}>இன்னும் இணைக்கப்படவில்லை</Text>}
-          {entities.filter(entity => ["media_player","climate","light"].includes(entity.entity_id.split(".")[0])).map(entity => {
+          {entities.filter(entity => ["media_player","climate","light","switch","fan"].includes(entity.entity_id.split(".")[0])).map(entity => {
             const allowed = consented(entity.entity_id);
             const domain = entity.entity_id.split(".")[0];
             const isTv = domain === "media_player" && /tv|television/i.test(String(entity.attributes.friendly_name ?? ""));
-            const capability = domain === "climate" ? "home.ac.power" : domain === "light" ? "home.light.power" : isTv ? "home.tv.power" : "media.play";
+            const capability = domain === "climate" ? "home.ac.power" : domain === "light" ? "home.light.power" : domain === "switch" ? "home.switch.power" : domain === "fan" ? "home.fan.power" : isTv ? "home.tv.power" : "media.play";
             return <View key={entity.entity_id} style={styles.entity}>
               <View style={{flex:1}}>
                 <Text style={styles.deviceName}>{String(entity.attributes.friendly_name ?? entity.entity_id)}</Text>
