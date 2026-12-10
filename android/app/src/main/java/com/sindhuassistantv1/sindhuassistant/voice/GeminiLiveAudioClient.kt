@@ -24,7 +24,7 @@ class GeminiLiveAudioClient(
         private const val INPUT_RATE = 16000
         private const val OUTPUT_RATE = 24000
         private const val CHUNK_SAMPLES = 1600
-        private const val URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
+        private const val URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token="
     }
     private val http = OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS)
         .connectTimeout(20, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).build()
@@ -42,7 +42,7 @@ class GeminiLiveAudioClient(
         stopInternal(true)
         running.set(true)
         emit("connecting", null)
-        val request = Request.Builder().url(URL).header("Authorization", "Bearer " + token).build()
+        val request = Request.Builder().url(URL + java.net.URLEncoder.encode(token, "UTF-8")).build()
         socket = http.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(ws: WebSocket, response: Response) {
                 val cfg = JSONObject().put("model", if (model.startsWith("models/")) model else "models/" + model)
