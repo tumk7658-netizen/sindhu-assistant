@@ -49,6 +49,13 @@ liveRouter.post("/live-token", async (req, res) => {
           model: "models/" + config.GEMINI_LIVE_MODEL,
           config: {
             responseModalities: ["AUDIO"],
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+            systemInstruction: {
+              parts: [{
+                text: "You are XASI, a voice-first personal assistant. Speak naturally in Tamil or Tamil-English matching the user. Keep replies concise and conversational. Yield immediately when the user interrupts."
+              }]
+            },
             sessionResumption: {}
           }
         }
