@@ -10,7 +10,7 @@ on:
       - "app.json"
       - "android/**"
       - "src/**"
-      - "lib/sindhu/chapter20/**"
+      - "lib/sindhu/chapter20/**"\n      - "lib/xasi/**"\n      - "docs/XASI_SMART_CHEF_UNIVERSAL_CONTROL.md"
       - "tests/**"
       - ".github/workflows/xasi-native-android-ci.yml"
   workflow_dispatch:
@@ -77,7 +77,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Device registry unit tests
-        run: npx vitest run tests/device-capability-registry.test.ts tests/sindhu.command-router.test.ts
+        run: npx vitest run tests/device-capability-registry.test.ts tests/sindhu.command-router.test.ts tests/xasi-chef.test.ts
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
