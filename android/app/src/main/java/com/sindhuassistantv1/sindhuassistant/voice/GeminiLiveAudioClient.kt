@@ -63,15 +63,20 @@ class GeminiLiveAudioClient(
                     }
                     root.optJSONObject("sessionResumptionUpdate")?.optString("newHandle")
                         ?.takeIf { it.isNotBlank() }?.let { resumptionHandle = it }
-                    val content = root.optJSONObject("serverContent") ?: return
+                    val content = root.optJSONObject("serverContent")
+                    val inputTranscript = content?.optJSONObject("inputTranscription")
+                        ?: root.optJSONObject("inputTranscription")
+                    val outputTranscript = content?.optJSONObject("outputTranscription")
+                        ?: root.optJSONObject("outputTranscription")
+                    inputTranscript?.optString("text")?.takeIf { it.isNotBlank() }
+                        ?.let { emit("input_transcription", it) }
+                    outputTranscript?.optString("text")?.takeIf { it.isNotBlank() }
+                        ?.let { emit("output_transcription", it) }
+                    if (content == null) return
                     if (content.optBoolean("interrupted", false)) {
                         synchronized(playbackLock) { try { player?.pause(); player?.flush(); player?.play() } catch (_: Exception) {} }
                         emit("interrupted", null)
                     }
-                    content.optJSONObject("inputTranscription")?.optString("text")
-                        ?.takeIf { it.isNotBlank() }?.let { emit("input_transcription", it) }
-                    content.optJSONObject("outputTranscription")?.optString("text")
-                        ?.takeIf { it.isNotBlank() }?.let { emit("output_transcription", it) }
                     val parts = content.optJSONObject("modelTurn")?.optJSONArray("parts")
                     if (parts != null) for (i in 0 until parts.length()) {
                         val inline = parts.optJSONObject(i)?.optJSONObject("inlineData") ?: continue
