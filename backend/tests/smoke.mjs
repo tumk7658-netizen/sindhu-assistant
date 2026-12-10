@@ -24,7 +24,7 @@ assert.equal(me.response.status, 200);
 assert.equal(me.data.user.email, email);
 
 
-const aiUnauthenticated = await json("/api/sindhu/status");
+const liveUnauthenticated = await post("/api/sindhu/live-token", {});\nassert.equal(liveUnauthenticated.response.status, 401, "Gemini Live token must require authentication");\nconst aiUnauthenticated = await json("/api/sindhu/status");
 assert.equal(aiUnauthenticated.response.status, 401, "AI status must require authentication");
 const aiStatus = await json("/api/sindhu/status", {
   headers: { Authorization: "Bearer " + registered.data.accessToken }
@@ -93,4 +93,4 @@ const reusedCode = await post("/oauth/token", {
 });
 assert.equal(reusedCode.response.status, 400, "OAuth authorization code must be single-use");
 
-console.log("PASS: register, login, /me session, refresh rotation, logout, OAuth PKCE and one-time code exchange");
+console.log("PASS: register, login, /me session, refresh rotation, logout, OAuth PKCE, one-time code exchange and protected Gemini Live token endpoint");
