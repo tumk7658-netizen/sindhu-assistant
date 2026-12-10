@@ -44,6 +44,8 @@ export type DeviceCapability =
   | "home.ac.mode"
   | "home.ac.setpoint"
   | "home.light.power"
+  | "home.switch.power"
+  | "home.fan.power"
   | "vehicle.obd.read"
   | "vehicle.call.audio";
 
