@@ -13,6 +13,8 @@ on:
       - "lib/sindhu/chapter20/**"
       - "tests/**"
       - ".github/workflows/xasi-native-android-ci.yml"
+  workflow_dispatch:
+
   pull_request:
     branches:
       - feat/xasi-groq-free-ai-guardrails-20261210
