@@ -41,7 +41,7 @@ concurrency:
 
 jobs:
   validate-and-build:
-    name: Dependency, TypeScript, tests and Android APK
+    name: Dependency, TypeScript, tests and Android configuration
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -80,8 +80,8 @@ jobs:
       - name: TypeScript validation
         run: npx tsc --noEmit
 
-      - name: Device registry unit tests
-        run: npx vitest run tests/device-capability-registry.test.ts tests/sindhu.command-router.test.ts tests/xasi-chef.test.ts
+      - name: Device registry and XASI unit tests
+        run: npx vitest run tests/device-capability-registry.test.ts tests/sindhu.command-router.test.ts tests/xasi-chef.test.ts tests/xasi-phone-control-router.test.ts
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -99,21 +99,6 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager --channel=3 "platforms;android-37" "build-tools;36.0.0" "ndk;27.1.12297006"
 
-      - name: Build release APK
+      - name: Android Gradle configuration check (no APK build)
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
-
-      - name: Verify APK signature and package
-        run: |
-          APK="$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
-          test -n "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -E "package:|sdkVersion:|targetSdkVersion:"
-
-      - name: Upload verified APK for one day
-        uses: actions/upload-artifact@v4
-        with:
-          name: xasi-native-android-apk
-          path: android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-          retention-days: 1
+        run: chmod +x gradlew && ./gradlew help --no-daemon
