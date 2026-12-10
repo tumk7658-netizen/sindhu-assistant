@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { config, getAIProviderConfig } from "./config.js";
 import { readAccessToken } from "./security.js";
@@ -14,7 +14,7 @@ const inputSchema = z.object({
   })).max(8).default([])
 });
 
-async function authenticate(req: Parameters<Parameters<typeof aiRouter.get>[1]>[0], res: Parameters<Parameters<typeof aiRouter.get>[1]>[1]) {
+async function authenticate(req: Request, res: Response) {
   const auth = req.headers.authorization;
   if (!auth?.startsWith("Bearer ")) {
     res.status(401).json({ error: "Sign in to use XASI AI.", code: "AUTH_REQUIRED" });
@@ -32,7 +32,7 @@ function providerReady(provider: ReturnType<typeof getAIProviderConfig>) {
   return Boolean(provider.baseUrl && provider.apiKey && provider.model);
 }
 
-function quotaError(res: Parameters<Parameters<typeof aiRouter.post>[1]>[1], response: Response) {
+function quotaError(res: Response, response: Response) {
   const retryAfter = response.headers.get("retry-after");
   if (retryAfter) res.setHeader("Retry-After", retryAfter);
   return res.status(429).json({
