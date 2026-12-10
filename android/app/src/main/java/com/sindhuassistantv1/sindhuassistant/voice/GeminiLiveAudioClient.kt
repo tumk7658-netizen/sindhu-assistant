@@ -96,9 +96,9 @@ class GeminiLiveAudioClient(
             override fun onClosed(ws: WebSocket, code: Int, reason: String) { emit("closed", "code=" + code + " reason=" + reason) }
             override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
                 setupReady = false
-                running.set(false)
+                val wasRunning = running.getAndSet(false)
                 stopAudioIo()
-                if (running.get()) emit("error", t.message ?: "Gemini Live connection failed")
+                if (wasRunning) emit("error", t.message ?: "Gemini Live connection failed")
             }
         })
     }
