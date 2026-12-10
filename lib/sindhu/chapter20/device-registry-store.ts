@@ -49,6 +49,8 @@ function homeAssistantCapabilities(entityId: string, attributes: Record<string, 
   const domain = entityId.split(".")[0];
   if (domain === "climate") return ["home.ac.power", "home.ac.mode", "home.ac.setpoint"];
   if (domain === "light") return ["home.light.power"];
+  if (domain === "switch") return ["home.switch.power"];
+  if (domain === "fan") return ["home.fan.power"];
   if (domain === "media_player") {
     const label = String(attributes.friendly_name ?? attributes.device_class ?? "").toLowerCase();
     const capabilities: DeviceCapability[] = ["media.play", "media.pause", "media.volume"];
