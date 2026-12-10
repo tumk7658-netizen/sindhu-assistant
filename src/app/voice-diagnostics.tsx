@@ -3,6 +3,7 @@ import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, Pla
 import * as Speech from "expo-speech";
 import { useSindhuAssistant } from "@/hooks/use-sindhu-assistant";
 import { getSindhuVoiceStatus, onSindhuNotification, onSindhuTranscript, openSindhuNotificationSettings, setSindhuNotificationAllowlist, setSindhuNotificationReadAloud, startSindhuVoice, stopSindhuVoice } from "../services/sindhu-voice";
+import { addGeminiLiveListener, startGeminiLiveVoice, stopGeminiLiveVoice } from "@/lib/sindhu/gemini-live-voice";
 
 export default function VoiceDiagnosticsScreen() {
   const assistant = useSindhuAssistant();
@@ -13,6 +14,8 @@ export default function VoiceDiagnosticsScreen() {
   const [notificationPackages, setNotificationPackages] = useState("");
   const [lastNotification, setLastNotification] = useState("இன்னும் அறிவிப்பு வரவில்லை");
   const [readNotifications, setReadNotifications] = useState(false);
+  const [geminiLiveState, setGeminiLiveState] = useState("இணைக்கப்படவில்லை");
+  const [geminiLiveText, setGeminiLiveText] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -25,6 +28,10 @@ export default function VoiceDiagnosticsScreen() {
     const notificationSubscription = onSindhuNotification(event => {
       setLastNotification(`${event.packageName}: ${event.title || ""} ${event.text || ""}`.trim());
     });
+    const liveSubscription = addGeminiLiveListener(event => {
+      setGeminiLiveState(event.event + (event.detail ? ": " + event.detail : ""));
+      if (event.event === "input_transcription" || event.event === "output_transcription") setGeminiLiveText(event.detail || "");
+    });
     const subscription = onSindhuTranscript(text => {
       setLastHeard(text);
       void assistant.submitText(text);
@@ -33,7 +40,9 @@ export default function VoiceDiagnosticsScreen() {
       mounted = false;
       subscription.remove();
       notificationSubscription.remove();
+      liveSubscription.remove();
       stopSindhuVoice();
+      void stopGeminiLiveVoice();
     };
   }, [assistant.submitText]);
 
@@ -91,6 +100,30 @@ export default function VoiceDiagnosticsScreen() {
             <Text style={styles.secondaryText}>கேட்பதை நிறுத்து</Text>
           </Pressable>
           <Text style={styles.body}>கேட்ட கடைசி வாக்கியம்: {lastHeard || "இன்னும் எதுவும் கேட்கப்படவில்லை"}</Text>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.heading}>Gemini Live — நேரடி குரல்</Text>
+          <Text style={styles.body}>நிலையம்: {geminiLiveState}</Text>
+          <Text style={styles.body}>கடைசி Live உரை: {geminiLiveText || "இன்னும் உரை வரவில்லை"}</Text>
+          <Pressable style={styles.primary} onPress={async () => {
+            try {
+              setGeminiLiveState("பாதுகாப்பான session token பெறுகிறது...");
+              await startGeminiLiveVoice();
+              setGeminiLiveState("WebSocket இணைப்பு தொடங்கியது — setup உறுதிப்படுத்த காத்திருக்கிறது");
+            } catch (error) {
+              setGeminiLiveState(error instanceof Error ? error.message : "Gemini Live தொடங்கவில்லை");
+            }
+          }}>
+            <Text style={styles.buttonText}>Gemini Live தொடங்கு</Text>
+          </Pressable>
+          <Pressable style={styles.secondary} onPress={async () => {
+            await stopGeminiLiveVoice();
+            setGeminiLiveState("நிறுத்தப்பட்டது");
+          }}>
+            <Text style={styles.secondaryText}>Gemini Live நிறுத்து</Text>
+          </Pressable>
+          <Text style={styles.body}>API key Railway-ல் அமைக்கப்பட்ட பிறகே உண்மையான cloud session இயங்கும்.</Text>
         </View>
 
         <View style={styles.card}>

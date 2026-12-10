@@ -1,7 +1,7 @@
 # XASI Voice AI Roadmap
 
-Status: approved design baseline; implementation and live voice tests are still pending.
-Last updated: 2026-12-08
+Status: Groq-first backend adapter and quota guardrails implemented on feature branch; live provider setup, Android Shruti/Mithi integration and physical-device voice tests remain pending.
+Last updated: 2026-12-10
 
 ## Product target
 
@@ -63,10 +63,12 @@ Android speaker
 - The model is about 199 MB and CPU inference may be slow on phones. First benchmark on the actual target Android device; do not bundle it in the APK until memory, latency, APK size and battery tests pass. Prefer downloadable, versioned model assets or server inference where appropriate.
 
 ### Reasoning model
-- Candidate: NVIDIA Nemotron through an OpenAI-compatible provider adapter, accessed through a free endpoint where available.
-- Do not hard-code an unverified model ID. Check the live provider catalogue, context length, tool/function calling support, Tamil quality, free quota, retention terms and rate limits before activation.
-- Keep provider, base URL and model configurable via environment variables. No Gemini or ChatGPT model is part of this design.
-- Free endpoints may have daily limits, throttling, changing availability and no production SLA. XASI must display a clear fallback state when the quota is exhausted.
+- Current free-first implementation candidate: Groq `openai/gpt-oss-120b`, configured through the OpenAI-compatible Groq endpoint.
+- The provider, base URL, API key and model are configurable through backend environment variables. The API key must remain in Railway secrets.
+- Backend chat caps responses and shortens history to reduce token use. App-side guardrails are 25 chat requests/minute and 950/day per running instance; Groq organization limits are shared across all devices using the key.
+- A 429 must be surfaced to the user. No paid provider fallback is enabled.
+- Groq is a best-effort free tier, not unlimited service or a four-hour guarantee. Check the live account Limits page before extended testing.
+- NVIDIA Nemotron remains an optional future comparison, not the active provider.
 
 ## Existing backend integration points
 
@@ -105,7 +107,7 @@ Current gaps to close:
 2. **Voice test harness** — create a fixed set of at least 30 Tamil, Tanglish and English utterances, including names, numbers, background noise and code-switching. Score transcription manually and record errors.
 3. **STT prototype** — integrate Shruti Tamil on Android behind an interface; verify offline operation, cold-start time, memory and transcript quality.
 4. **TTS audition** — generate the same scripts with Ahana, Charvi and Vaidehi; compare pronunciation, naturalness, energetic tone, latency and memory. Select only after listening.
-5. **LLM adapter** — verify a free Nemotron endpoint and tool-calling behavior; add configurable fallback and quota handling. Keep API keys in Railway secrets.
+5. **LLM adapter** — Groq GPT-OSS 120B adapter, status endpoint, compact conversation context and free-tier quota guardrails are now on the feature branch. Add the Railway secret, verify live Tamil/Tanglish quality and run a four-hour usage test. No paid fallback.
 6. **Agent tools** — add typed allow-listed tools, permission scopes, confirmation screens, timeouts, retries and post-action verification.
 7. **Android integration** — connect push-to-talk first, then optional wake/listening mode only after battery, privacy and false-trigger testing.
 8. **Release gate** — CI, backend health, authentication, offline STT, TTS playback, Tamil/Tanglish tests, permissions and Android device tests must pass before release.
@@ -119,6 +121,10 @@ Current gaps to close:
 - Online model quota exhaustion never silently switches to a paid model.
 - Every side-effecting tool requires confirmation and every claimed completion has a verifiable result.
 - No secret, access token or raw user audio is written to source control or ordinary logs.
+
+## Current implementation note
+
+The Groq backend adapter is present on the `feat/xasi-groq-free-ai-guardrails-20261210` feature branch. The Railway Groq secret has not been added because no owner-provided key is available. The existing Android/Dolphin and Expo speech paths are preserved. Shruti, Mithi and a general-purpose on-device LLM remain pending physical-device integration and validation.
 
 ## Cost and privacy constraints
 
