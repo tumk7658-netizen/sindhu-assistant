@@ -124,6 +124,24 @@ jobs:
           set -o pipefail
           npx tsc --noEmit 2>&1 | tee "$RUNNER_TEMP/sindhu-ci-logs/typecheck.log"
 
+      - name: ESLint validation
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run lint 2>&1 | tee "$RUNNER_TEMP/sindhu-ci-logs/lint.log"
+
+      - name: Unit tests
+        shell: bash
+        run: |
+          set -o pipefail
+          npm test -- --reporter=dot 2>&1 | tee "$RUNNER_TEMP/sindhu-ci-logs/unit-tests.log"
+
+      - name: Android app smoke test
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run smoke 2>&1 | tee "$RUNNER_TEMP/sindhu-ci-logs/smoke-test.log"
+
       - name: Show disk space before Android build
         run: |
           df -h /
