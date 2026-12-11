@@ -1,4 +1,4 @@
-import { apiCall } from "@/lib/_core/api";
+import { apiCall } from "../_core/api";
 import type {
   SindhuFamilyApi,
   SindhuFamilyCapability,
