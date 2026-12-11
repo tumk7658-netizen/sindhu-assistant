@@ -13,6 +13,7 @@ import { loadSindhuFamilyUiContext } from '@/lib/sindhu/family-ui-controller';
 import type { SindhuFamilyUiContext } from '@/lib/sindhu/family-ui-contract';
 import { speakFamilyVoice, beginSpeakerEnrollment, beginSpeakerVerification, getSpeakerStatus } from '../services/sindhu-voice';
 import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-intents';
+import { markSindhuStartupStage } from "@/lib/sindhu/startup-diagnostics";
 
 import "../../lib/sindhu/geofence-background-task";
 
