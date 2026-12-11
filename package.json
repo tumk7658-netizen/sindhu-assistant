@@ -50,7 +50,11 @@
     "start": "expo start",
     "android": "expo run:android",
     "lint": "expo lint",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke-test.mjs",
+    "ci": "npm run lint && npm run typecheck && npm run test && npm run smoke"
   },
   "private": true
 }
