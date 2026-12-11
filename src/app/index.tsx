@@ -1,6 +1,3 @@
-import "../../lib/sindhu/geofence-background-task";
-import { markSindhuStartupStage } from "@/lib/sindhu/startup-diagnostics";
-markSindhuStartupStage("HOME_ROUTE_MODULE_EVALUATED");
 import React, { useEffect, useState } from 'react';
 import * as Speech from 'expo-speech';
 import {
@@ -16,6 +13,10 @@ import { loadSindhuFamilyUiContext } from '@/lib/sindhu/family-ui-controller';
 import type { SindhuFamilyUiContext } from '@/lib/sindhu/family-ui-contract';
 import { speakFamilyVoice, beginSpeakerEnrollment, beginSpeakerVerification, getSpeakerStatus } from '../services/sindhu-voice';
 import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-intents';
+
+import "../../lib/sindhu/geofence-background-task";
+
+markSindhuStartupStage("HOME_ROUTE_MODULE_EVALUATED");
 
 const purple = '#7655E9';
 
