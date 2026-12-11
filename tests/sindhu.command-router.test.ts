@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesEmergencyPhrase, routeCommand } from "../lib/sindhu/command-router";
+import { matchesEmergencyPhrase, routeCommand } from "../lib/sindhu/command-parser";
 
 describe("routeCommand", () => {
   it("routes English dialer requests without placing a call", () => {
