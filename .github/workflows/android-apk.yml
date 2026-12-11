@@ -20,6 +20,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - name: Initialize CI diagnostic logs
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/sindhu-ci-logs"
+          {
+            echo "run_id=$GITHUB_RUN_ID"
+            echo "run_number=$GITHUB_RUN_NUMBER"
+            echo "sha=$GITHUB_SHA"
+            echo "ref=$GITHUB_REF"
+            echo "event=$GITHUB_EVENT_NAME"
+            date -u
+            df -h /
+            df -i /
+          } | tee "$RUNNER_TEMP/sindhu-ci-logs/runner-info.txt"
+
       - name: Show initial runner disk space
         run: |
           df -h /
@@ -95,13 +110,19 @@ jobs:
           ls -lh "$MODEL"
 
       - name: Install JavaScript dependencies
-        run: npm ci --no-audit --no-fund
+        shell: bash
+        run: |
+          set -o pipefail
+          npm ci --no-audit --no-fund 2>&1 | tee "$RUNNER_TEMP/sindhu-ci-logs/npm-ci.log"
 
       - name: Set up Gradle caching
         uses: gradle/actions/setup-gradle@v4
 
       - name: TypeScript validation
-        run: npx tsc --noEmit
+        shell: bash
+        run: |
+          set -o pipefail
+          npx tsc --noEmit 2>&1 | tee "$RUNNER_TEMP/sindhu-ci-logs/typecheck.log"
 
       - name: Show disk space before Android build
         run: |
@@ -112,7 +133,8 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace --max-workers=2
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace --max-workers=2 2>&1 | tee "$RUNNER_TEMP/sindhu-ci-logs/gradle-build.log"
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
@@ -121,3 +143,28 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Collect CI diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/sindhu-ci-logs"
+          {
+            echo "workflow conclusion: ${{ job.status }}"
+            echo "run id: $GITHUB_RUN_ID"
+            echo "commit: $GITHUB_SHA"
+            echo "ref: $GITHUB_REF"
+            date -u
+            df -h /
+            df -i /
+          } > "$RUNNER_TEMP/sindhu-ci-logs/summary.txt"
+          find android/app/build/outputs -maxdepth 5 -type f -printf '%p (%s bytes)\\n' 2>/dev/null >> "$RUNNER_TEMP/sindhu-ci-logs/summary.txt" || true
+
+      - name: Upload CI diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sindhu-ci-logs-${{ github.run_number }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sindhu-ci-logs/
+          if-no-files-found: warn
+          retention-days: 7
