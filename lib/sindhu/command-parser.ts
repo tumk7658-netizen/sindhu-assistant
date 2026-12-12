@@ -144,13 +144,13 @@ export function routeCommand(
   }
 
   const callMatch = transcript.match(
-    /(?:call|dial|அழை|தொலைபேசி அழை)\s+([\d௦-௯+*# ]+)/i,
+    /(?:call|dial|அழை|தொலைபேசி அழை)\s+([\\d௦-௯+*#().\\- ]+)/i,
   );
 
   if (callMatch) {
     return {
       kind: "call",
-      number: normalizeDigits(callMatch[1]).replace(/\s/g, ""),
+      number: normalizeDigits(callMatch[1]).replace(/[^\\d+*#]/g, ""),
     };
   }
 
