@@ -154,6 +154,31 @@ jobs:
           set -o pipefail
           ./gradlew assembleRelease --no-daemon --stacktrace --max-workers=2 2>&1 | tee "$RUNNER_TEMP/sindhu-ci-logs/gradle-build.log"
 
+      - name: Android 16 emulator launch test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            APK="$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+            test -n "$APK"
+            adb install -r "$APK"
+            adb shell am force-stop com.sindhuassistantv1.sindhuassistant
+            adb shell am start -n com.sindhuassistantv1.sindhuassistant/.MainActivity
+            sleep 35
+            adb shell pidof com.sindhuassistantv1.sindhuassistant
+            adb shell uiautomator dump /sdcard/sesi-window.xml
+            adb pull /sdcard/sesi-window.xml "$RUNNER_TEMP/sesi-window.xml"
+            if ! grep -E 'செசி|வணக்கம்|EA ASSISTANT' "$RUNNER_TEMP/sesi-window.xml"; then
+              echo "ERROR: Sesi home screen text not visible after launch."
+              cat "$RUNNER_TEMP/sesi-window.xml"
+              adb logcat -d -t 4000
+              exit 1
+            fi
+
       - name: Verify embedded JavaScript bundle in APK
         shell: bash
         run: |
