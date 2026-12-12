@@ -5,37 +5,37 @@ import {
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { startSesiVoice, stopSesiVoice, onSesiTranscript } from '../services/sindhu-voice';
-import { useSesiAssistant } from '@/hooks/use-sindhu-assistant';
-import { useSesiProtocolRuntime } from '@/hooks/use-sindhu-protocol-runtime';
-import { useSesiAccessProfile } from '@/hooks/use-sindhu-access-profile';
-import { loadSesiFamilyUiContext } from '@/lib/sindhu/family-ui-controller';
-import type { SesiFamilyUiContext } from '@/lib/sindhu/family-ui-contract';
+import { startSindhuVoice, stopSindhuVoice, onSindhuTranscript } from '../services/sindhu-voice';
+import { useSindhuAssistant } from '@/hooks/use-sindhu-assistant';
+import { useSindhuProtocolRuntime } from '@/hooks/use-sindhu-protocol-runtime';
+import { useSindhuAccessProfile } from '@/hooks/use-sindhu-access-profile';
+import { loadSindhuFamilyUiContext } from '@/lib/sindhu/family-ui-controller';
+import type { SindhuFamilyUiContext } from '@/lib/sindhu/family-ui-contract';
 import { speakFamilyVoice, beginSpeakerEnrollment, beginSpeakerVerification, getSpeakerStatus } from '../services/sindhu-voice';
-import { parseSesiTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-intents';
-import { markSesiStartupStage } from "@/lib/sindhu/startup-diagnostics";
+import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-intents';
+import { markSindhuStartupStage } from "@/lib/sindhu/startup-diagnostics";
 
 import "../../lib/sindhu/geofence-background-task";
 
-markSesiStartupStage("HOME_ROUTE_MODULE_EVALUATED");
+markSindhuStartupStage("HOME_ROUTE_MODULE_EVALUATED");
 
 const purple = '#7655E9';
 
 export default function HomeScreen() {
-  const assistant = useSesiAssistant();
+  const assistant = useSindhuAssistant();
   const submitText = assistant.submitText;
-  const accessProfile = useSesiAccessProfile();
-  const [familyUiContext, setFamilyUiContext] = useState<SesiFamilyUiContext | null>(null);
+  const accessProfile = useSindhuAccessProfile();
+  const [familyUiContext, setFamilyUiContext] = useState<SindhuFamilyUiContext | null>(null);
 
   useEffect(() => {
-    markSesiStartupStage("HOME_SCREEN_EFFECTS_MOUNTED");
+    markSindhuStartupStage("HOME_SCREEN_EFFECTS_MOUNTED");
     let active = true;
-    void loadSesiFamilyUiContext().then(context => {
+    void loadSindhuFamilyUiContext().then(context => {
       if (active) setFamilyUiContext(context);
     });
     return () => { active = false; };
   }, []);
-  const protocolRuntime = useSesiProtocolRuntime("ORDINARY", accessProfile.isMaster);
+  const protocolRuntime = useSindhuProtocolRuntime("ORDINARY", accessProfile.isMaster);
   const [message, setMessage] = useState('');
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [familyVoiceGender, setFamilyVoiceGender] = useState<'male' | 'female'>('male');
@@ -68,9 +68,9 @@ export default function HomeScreen() {
   const [speakerStatus, setSpeakerStatus] = useState('பதிவு செய்யப்படவில்லை');
   const [lastTranscript, setLastTranscript] = useState('');
   useEffect(() => {
-    const sub = onSesiTranscript((text) => {
+    const sub = onSindhuTranscript((text) => {
       setLastTranscript(text);
-      if (parseSesiTamilProtocolIntent(text)) return;
+      if (parseSindhuTamilProtocolIntent(text)) return;
       void submitText(text);
     });
     return () => sub.remove();
@@ -172,8 +172,8 @@ export default function HomeScreen() {
                 <Text style={[styles.messageTitle,{marginTop:16}]}>Speaker Authentication</Text>
                 <Text style={styles.messageDesc}>நிலை: {speakerStatus}</Text>
                 <View style={{flexDirection:'row',flexWrap:'wrap',gap:14,marginTop:10}}>
-                  <Pressable onPress={async () => { const ok=await startSesiVoice(); if(ok && await beginSpeakerEnrollment()) setSpeakerStatus('பதிவு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('செசி','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>என் குரலைப் பதிவு செய்</Text></Pressable>
-                  <Pressable onPress={async () => { const ok=await startSesiVoice(); if(ok && await beginSpeakerVerification()) setSpeakerStatus('சரிபார்ப்பு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('செசி','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>குரலைச் சரிபார்</Text></Pressable>
+                  <Pressable onPress={async () => { const ok=await startSindhuVoice(); if(ok && await beginSpeakerEnrollment()) setSpeakerStatus('பதிவு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('செசி','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>என் குரலைப் பதிவு செய்</Text></Pressable>
+                  <Pressable onPress={async () => { const ok=await startSindhuVoice(); if(ok && await beginSpeakerVerification()) setSpeakerStatus('சரிபார்ப்பு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('செசி','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>குரலைச் சரிபார்</Text></Pressable>
                   <Pressable onPress={async () => { const status=await getSpeakerStatus(); const labels:Record<string,string>={enrolled:'குரல் பதிவு முடிந்தது',verified:'குரல் உறுதி செய்யப்பட்டது',rejected:'குரல் பொருந்தவில்லை',not_enrolled:'முதலில் குரலைப் பதிவு செய்யவும்',error:'சரிபார்ப்பில் பிழை',enrolling:'பதிவு நடைபெறுகிறது',verifying:'சரிபார்ப்பு நடைபெறுகிறது',unavailable:'சாதனத்தில் கிடைக்கவில்லை'}; setSpeakerStatus(labels[status]||status); }}><Text style={{color:purple,fontWeight:'700'}}>நிலையைப் புதுப்பி</Text></Pressable>
                 </View>
               </>
@@ -227,11 +227,11 @@ export default function HomeScreen() {
             style={styles.mic}
             onPress={async () => {
               if (voiceEnabled) {
-                stopSesiVoice();
+                stopSindhuVoice();
                 setVoiceEnabled(false);
                 Alert.alert('செசி', 'குரல் சேவை நிறுத்தப்பட்டது.');
               } else {
-                const started = await startSesiVoice();
+                const started = await startSindhuVoice();
                 if (started) {
                   setVoiceEnabled(true);
                   Alert.alert('செசி', 'குரல் சேவை இயக்கப்பட்டது.');
@@ -269,7 +269,7 @@ export default function HomeScreen() {
             <Text style={styles.sendText}>➤</Text>
           </Pressable>
         </View>
-        <Text style={styles.footer}>SINDHU EA • YOUR PERSONAL AI</Text>
+        <Text style={styles.footer}>SESI EA • YOUR PERSONAL AI</Text>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
