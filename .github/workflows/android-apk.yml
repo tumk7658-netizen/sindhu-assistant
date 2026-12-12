@@ -177,7 +177,7 @@ jobs:
             adb shell pidof com.sindhuassistantv1.sindhuassistant
             adb shell uiautomator dump /sdcard/sesi-window.xml
             adb pull /sdcard/sesi-window.xml "$RUNNER_TEMP/sesi-window.xml"
-            if ! grep -E 'செசி|வணக்கம்|EA ASSISTANT' "$RUNNER_TEMP/sesi-window.xml"; then
+            if ! grep -E 'XASI|வணக்கம்' "$RUNNER_TEMP/sesi-window.xml"; then
               echo "ERROR: Sesi home screen text not visible after launch."
               cat "$RUNNER_TEMP/sesi-window.xml"
               adb logcat -d -t 4000
