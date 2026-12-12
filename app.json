@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "செசி EA Assistant",
+    "name": "XASI",
     "slug": "sindhu-assistant",
     "version": "1.0.3",
     "orientation": "portrait",
@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFF1F5",
+        "backgroundColor": "#06152E",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -28,7 +28,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFF1F5",
+          "backgroundColor": "#06152E",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 110
         }
