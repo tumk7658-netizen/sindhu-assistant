@@ -137,12 +137,12 @@ export function routeCommand(
     return { kind: "notes-read" };
   }
 
-  const noteDeleteMatch = transcript.match(/^(?:delete note|குறிப்பு நீக்கு)\\s+(note-[a-z0-9-]+)$/i);
+  const noteDeleteMatch = transcript.match(/^(?:delete note|குறிப்பு நீக்கு)\s+(note-[a-z0-9-]+)$/i);
   if (noteDeleteMatch) {
     return { kind: "notes-delete", id: noteDeleteMatch[1] };
   }
 
-  const noteUpdateMatch = transcript.match(/^(?:edit note|குறிப்பு திருத்து)\\s+(note-[a-z0-9-]+)\\s*\\|\\s*([^|]+)\\s*\\|\\s*(.+)$/i);
+  const noteUpdateMatch = transcript.match(/^(?:edit note|குறிப்பு திருத்து)\s+(note-[a-z0-9-]+)\s*\\|\s*([^|]+)\s*\\|\s*(.+)$/i);
   if (noteUpdateMatch) {
     return {
       kind: "notes-update",
