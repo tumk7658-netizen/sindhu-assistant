@@ -1,4 +1,4 @@
-import React from 'react';
+import React from 'react';\nimport { useRouter } from 'expo-router';\nimport { Pressable } from 'react-native';
 import {
   ScrollView,
   StatusBar,
@@ -90,7 +90,7 @@ export default function ExploreScreen() {
         </View>
 
         {sections.map((item, index) => (
-          <View style={styles.card} key={item.title}>
+          <Pressable style={styles.card} key={item.title} onPress={() => router.push(routes[item.title] as never)}>
             <View style={styles.iconBox}>
               <Text style={styles.icon}>{item.icon}</Text>
             </View>
@@ -98,13 +98,13 @@ export default function ExploreScreen() {
             <View style={styles.details}>
               <Text style={styles.cardTitle}>{item.title}</Text>
               <Text style={styles.description}>{item.description}</Text>
-              <Text style={styles.status}>{item.status}</Text>
+              <Text style={styles.status}>திறந்து பயன்படுத்தவும்</Text>
             </View>
 
             <Text style={styles.number}>
               {String(index + 1).padStart(2, '0')}
             </Text>
-          </View>
+          </Pressable>
         ))}
 
         <Text style={styles.footer}>
