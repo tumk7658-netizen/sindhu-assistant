@@ -68,9 +68,6 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             promise.reject("MICROPHONE_PERMISSION_REQUIRED", "மைக்ரோஃபோன் அனுமதி தேவை"); return
         }
-        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            promise.reject("NOTIFICATION_PERMISSION_REQUIRED", "அறிவிப்பு அனுமதி தேவை"); return
-        }
         try { startVoiceServiceInternal(); promise.resolve(true) }
         catch (error: Exception) { promise.reject("VOICE_SERVICE_START_FAILED", error) }
     }
