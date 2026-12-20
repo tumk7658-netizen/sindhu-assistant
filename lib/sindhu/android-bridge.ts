@@ -80,7 +80,7 @@ export const nativeSindhu = {
     if (Platform.OS !== "android" || !legacyVoiceEvents) {
       return { remove() {} };
     }
-    return legacyVoiceEvents.addListener("onTravelUpdate", listener);
+    return legacyVoiceEvents.addListener("onTravelUpdate", (event) => listener(event as unknown as TravelUpdateEvent));
   },
   async openCamera(): Promise<boolean> {
     return requireDevice().openCamera();
