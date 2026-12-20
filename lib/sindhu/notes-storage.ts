@@ -8,7 +8,7 @@ export type SindhuNote = {
   updatedAt: number;
 };
 
-// Android-private JSON storage with pre-write backups and validated recovery.
+// Android-private JSON storage with pre-write backups, Tamil-aware retrieval, and validated recovery.
 const MAX_NOTE_TEXT_LENGTH = 20_000;
 let storageQueue: Promise<void> = Promise.resolve();
 
