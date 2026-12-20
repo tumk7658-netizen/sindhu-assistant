@@ -47,12 +47,28 @@ export default function VisionIntelligenceScreen() {
       const info = await FileSystem.getInfoAsync(picked.uri);
       if (!info.exists) throw new Error("கோப்பு கிடைக்கவில்லை.");
       const data = await FileSystem.readAsStringAsync(picked.uri, { encoding: FileSystem.EncodingType.Base64 });
-      const result = await apiCall<{ answer: string; transcript?: string }>("/api/sindhu/vision", {
-        method: "POST",
-        body: JSON.stringify({ kind: picked.kind, data, mimeType: picked.mimeType, question: question.trim() || undefined }),
-      });
-      setAnswer(result.answer);
-      setTranscript(result.transcript ?? "");
+      if (picked.kind === "audio") {
+        const transcription = await apiCall<{ text: string }>("/api/sindhu/transcribe", {
+          method: "POST",
+          body: JSON.stringify({ audioBase64: data, mimeType: picked.mimeType, language: "ta" }),
+        });
+        setTranscript(transcription.text);
+        const reply = await apiCall<{ text: string }>("/api/sindhu/chat", {
+          method: "POST",
+          body: JSON.stringify({
+            message: (question.trim() || "இந்த ஆடியோவில் கூறப்பட்டதை தமிழில் சுருக்கி விளக்கவும்.") + "\\n\\nஆடியோ உரை:\\n" + transcription.text,
+            language: "ta",
+            history: [],
+          }),
+        });
+        setAnswer(reply.text);
+      } else {
+        const result = await apiCall<{ answer: string }>("/api/sindhu/vision", {
+          method: "POST",
+          body: JSON.stringify({ imageBase64: data, mimeType: picked.mimeType, question: question.trim() || undefined }),
+        });
+        setAnswer(result.answer);
+      }
     } catch (e) {
       Alert.alert("Vision பிழை", e instanceof Error ? e.message : "புரிந்துகொள்ள முடியவில்லை.");
     } finally { setBusy(false); }
