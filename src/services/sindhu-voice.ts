@@ -6,10 +6,6 @@ export async function startSindhuVoice(): Promise<boolean> {
   try {
     const mic = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
     if (mic !== PermissionsAndroid.RESULTS.GRANTED) return false;
-    if (Number(Platform.Version) >= 33) {
-      const notifications = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
-      if (notifications !== PermissionsAndroid.RESULTS.GRANTED) return false;
-    }
     const started = await SindhuVoice.startListening();
     if (!started) return false;
 
@@ -61,9 +57,23 @@ export async function beginSpeakerVerification():Promise<boolean>{
   catch(error) { console.error('Master speaker verification could not start:', error); return false; }
 }
 export async function getSpeakerStatus():Promise<string>{if(Platform.OS!=='android'||!SindhuVoice?.getSpeakerStatus)return 'unavailable';return await SindhuVoice.getSpeakerStatus();}
-export async function enrollMasterSpeaker():Promise<{success:boolean}>{if(Platform.OS!=='android'||!SindhuVoice)throw new Error('Android voice module unavailable');const mic=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);if(mic!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('மைக்ரோஃபோன் அனுமதி தேவை');if(Number(Platform.Version)>=33){const n=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);if(n!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('அறிவிப்பு அனுமதி தேவை');}return await SindhuVoice.enrollMasterSpeaker();}
-export async function verifyMasterSpeaker():Promise<{success:boolean;similarity?:number}>{if(Platform.OS!=='android'||!SindhuVoice)throw new Error('Android voice module unavailable');const mic=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);if(mic!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('மைக்ரோஃபோன் அனுமதி தேவை');if(Number(Platform.Version)>=33){const n=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);if(n!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('அறிவிப்பு அனுமதி தேவை');}return await SindhuVoice.verifyMasterSpeaker();}
-async function ensureMasterMicPermission():Promise<void>{if(Platform.OS!=='android'||!SindhuVoice)throw new Error('Android voice module unavailable');const mic=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);if(mic!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('மைக்ரோஃபோன் அனுமதி தேவை');if(Number(Platform.Version)>=33){const n=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);if(n!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('அறிவிப்பு அனுமதி தேவை');}}
+export async function enrollMasterSpeaker():Promise<{success:boolean}>{
+  if(Platform.OS!=='android'||!SindhuVoice)throw new Error('Android voice module unavailable');
+  const mic=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
+  if(mic!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('மைக்ரோஃபோன் அனுமதி தேவை');
+  return await SindhuVoice.enrollMasterSpeaker();
+}
+export async function verifyMasterSpeaker():Promise<{success:boolean;similarity?:number}>{
+  if(Platform.OS!=='android'||!SindhuVoice)throw new Error('Android voice module unavailable');
+  const mic=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
+  if(mic!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('மைக்ரோஃபோன் அனுமதி தேவை');
+  return await SindhuVoice.verifyMasterSpeaker();
+}
+async function ensureMasterMicPermission():Promise<void>{
+  if(Platform.OS!=='android'||!SindhuVoice)throw new Error('Android voice module unavailable');
+  const mic=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
+  if(mic!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('மைக்ரோஃபோன் அனுமதி தேவை');
+}
 export async function createMasterSecretCodes():Promise<string[]>{await ensureMasterMicPermission();return await SindhuVoice.createMasterSecretCodes();}
 export async function verifyMasterTrustedSession(codes:string[]):Promise<{active:boolean;durationMs:number}>{await ensureMasterMicPermission();return await SindhuVoice.verifyMasterTrustedSession(codes);}
 export async function isMasterTrustedSessionActive():Promise<{active:boolean;remainingMs:number}>{if(Platform.OS!=='android'||!SindhuVoice)return{active:false,remainingMs:0};return await SindhuVoice.isMasterTrustedSessionActive();}
