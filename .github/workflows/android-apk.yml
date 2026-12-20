@@ -53,6 +53,12 @@ jobs:
         run: sdkmanager --channel=3 "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+      - name: Expo lint
+        run: npx expo lint
+      - name: Unit tests
+        run: npx vitest run
       - name: Build APK
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease
       - name: Remove previous APK build artifacts
