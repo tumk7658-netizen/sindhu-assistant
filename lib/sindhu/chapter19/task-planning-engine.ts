@@ -21,10 +21,20 @@ export class SindhuTaskPlanningEngine {
     requiresExternalAccess?: boolean;
     estimatedCost?: number;
   }): SindhuTask {
+    const id = input.id.trim();
     const title = input.title.trim();
     const description = input.description.trim();
-    if (!input.id.trim() || !title || !description) {
+    if (!id || !title || !description) {
       throw new Error("Task id, title and description are required");
+    }
+    if (title.length > 180 || description.length > 4000 || id.length > 120) {
+      throw new Error("Task id, title or description exceeds the allowed length");
+    }
+    if (!["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(input.risk)) {
+      throw new Error("Task risk value is invalid");
+    }
+    if (typeof input.reversible !== "boolean") {
+      throw new Error("Task reversibility must be specified");
     }
     if (
       input.estimatedCost !== undefined &&
@@ -37,6 +47,7 @@ export class SindhuTaskPlanningEngine {
 
     return {
       ...input,
+      id,
       title,
       description,
       requiresExternalAccess:
