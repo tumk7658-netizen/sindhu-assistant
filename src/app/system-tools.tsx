@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Linking, NativeModules, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";\nimport { useRouter } from "expo-router";
 import Constants from "expo-constants";
 import * as Speech from "expo-speech";
 import * as FileSystem from "expo-file-system/legacy";
@@ -63,8 +63,8 @@ export default function SystemToolsScreen() {
     { title: "Browser", detail: "இணையத் தேடலைத் திற", action: () => void open("https://www.google.com") },
     { title: "Notification Permission", detail: "Android Notification Access அமைப்புகள்", action: () => void openSindhuNotificationSettings() },
     { title: "App Permissions", detail: "மைக், கேமரா, Location உள்ளிட்ட Android அனுமதிகள்", action: () => void Linking.openSettings() },
-    { title: "Storage / Backup / Restore", detail: "Smart Memory, JSON Export மற்றும் Backup மீட்டமைப்பு", action: () => void open("xasi://memory") },
-    { title: "Account / Family Access", detail: "கணக்கு மற்றும் இணைப்பு நிலை", action: () => void open("xasi://account") },
+    { title: "Storage / Backup / Restore", detail: "Smart Memory, JSON Export மற்றும் Backup மீட்டமைப்பு", action: () => router.push("/memory") },
+    { title: "Account / Family Access", detail: "கணக்கு மற்றும் இணைப்பு நிலை", action: () => router.push("/account") },
     { title: "Emergency Dialer", detail: "Dialer திறக்கும்; அழைப்பை நீங்கள் உறுதிப்படுத்த வேண்டும்", action: () => void open("tel:") },
   ];
 
