@@ -281,3 +281,22 @@ export async function exportSindhuMemoryToAndroidFolder(): Promise<string | null
     return uri;
   });
 }
+
+
+export async function getSindhuMemoryFileStatus(): Promise<{
+  exists: boolean;
+  size: number;
+  backupCount: number;
+}> {
+  return withStorageLock(async () => {
+    await readAllNotes();
+    const path = getNotesFilePath();
+    const info = await FileSystem.getInfoAsync(path);
+    const backups = await listSindhuMemoryBackups();
+    return {
+      exists: info.exists,
+      size: info.size ?? 0,
+      backupCount: backups.length,
+    };
+  });
+}
