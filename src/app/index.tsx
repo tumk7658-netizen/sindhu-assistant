@@ -67,10 +67,22 @@ export default function HomeScreen() {
     const sub = onSindhuTranscript((text) => {
       setLastTranscript(text);
       if (parseSindhuTamilProtocolIntent(text)) return;
+      if (assistant.emergencyPhraseEnabled && text.toLocaleLowerCase().includes(assistant.emergencyPhrase.toLocaleLowerCase())) {
+        void submitText(text);
+        return;
+      }
+      if (assistant.wakeWordEnabled) {
+        const match = /சிந்து|sindhu/i.exec(text);
+        if (!match || match.index === undefined) return;
+        const commandText = text.slice(match.index + match[0].length).replace(/^[\s,.:!?-]+/, "").trim();
+        if (!commandText) return;
+        void submitText(commandText);
+        return;
+      }
       void submitText(text);
     });
     return () => sub.remove();
-  }, [submitText]);
+  }, [assistant.emergencyPhrase, assistant.emergencyPhraseEnabled, assistant.wakeWordEnabled, submitText]);
 
   const features = [
     ['🎙️', 'குரல் உரையாடல்', 'தமிழில் இயல்பாகப் பேசலாம்'],
