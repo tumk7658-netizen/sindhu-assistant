@@ -109,6 +109,7 @@ if (requiredCapability !== null) {
         const note = await createSindhuNote(
           command.title,
           command.content,
+          command.title,
         );
         return success("குறிப்பு சாதனத்தில் சேமிக்கப்பட்டது.", note);
       }
