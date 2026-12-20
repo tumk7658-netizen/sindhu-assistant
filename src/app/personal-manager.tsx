@@ -9,7 +9,7 @@ export default function PersonalManagerScreen() {
   const [dueText, setDueText] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => { try { setTasks(await listPersonalTasks()); } catch (e) { Alert.alert("Personal Manager", e instanceof Error ? e.message : "Task படிக்க முடியவில்லை."); } }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
   const add = async () => {
     if (busy) return;
     setBusy(true);
