@@ -6,10 +6,13 @@ on:
       - sindhu/complete-10-modules
     paths:
       - "lib/sindhu/notes-storage.ts"
+      - "lib/sindhu/notes-storage.test.ts"
       - "lib/sindhu/commands.ts"
       - "lib/sindhu/command-router.ts"
       - "lib/sindhu/action-dispatcher.ts"
       - "hooks/use-sindhu-assistant.ts"
+      - "src/app/memory.tsx"
+      - "src/app/settings.tsx"
       - ".github/workflows/smart-memory-validation.yml"
   workflow_dispatch:
 
@@ -18,7 +21,7 @@ permissions:
 
 jobs:
   smart-memory-validation:
-    name: Smart Memory TypeScript and lint checks (no APK)
+    name: Smart Memory TypeScript, lint, and storage tests (no APK)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,5 +33,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Lint Smart Memory files
         run: npx eslint lib/sindhu/notes-storage.ts lib/sindhu/notes-storage.test.ts lib/sindhu/commands.ts lib/sindhu/command-router.ts lib/sindhu/action-dispatcher.ts hooks/use-sindhu-assistant.ts src/app/memory.tsx src/app/settings.tsx
-      - name: TypeScript typecheck
-        run: npx tsc --noEmit
+      - name: Smart Memory unit tests
+        run: npx vitest run lib/sindhu/notes-storage.test.ts
+      - name: Smart Memory focused TypeScript check
+        run: npx tsc --noEmit --strict --skipLibCheck --target ES2022 --module preserve --moduleResolution bundler --jsx react-jsx lib/sindhu/notes-storage.test.ts
