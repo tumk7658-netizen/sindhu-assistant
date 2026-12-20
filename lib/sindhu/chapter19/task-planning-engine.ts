@@ -21,10 +21,24 @@ export class SindhuTaskPlanningEngine {
     requiresExternalAccess?: boolean;
     estimatedCost?: number;
   }): SindhuTask {
+    const title = input.title.trim();
+    const description = input.description.trim();
+    if (!input.id.trim() || !title || !description) {
+      throw new Error("Task id, title and description are required");
+    }
+    if (
+      input.estimatedCost !== undefined &&
+      (!Number.isFinite(input.estimatedCost) || input.estimatedCost < 0)
+    ) {
+      throw new Error("Estimated task cost must be a non-negative number");
+    }
+
     const now = Date.now();
 
     return {
       ...input,
+      title,
+      description,
       requiresExternalAccess:
         input.requiresExternalAccess ?? false,
       status: "PENDING",
@@ -37,9 +51,16 @@ export class SindhuTaskPlanningEngine {
     task: SindhuTask,
     descriptions: string[]
   ): SindhuTaskPlan {
+    const cleanDescriptions = descriptions
+      .map((description) => description.trim())
+      .filter(Boolean);
+    if (cleanDescriptions.length === 0) {
+      throw new Error("At least one non-empty task step is required");
+    }
+
     const decision = this.policy.evaluate(task);
 
-    const steps: SindhuTaskStep[] = descriptions.map(
+    const steps: SindhuTaskStep[] = cleanDescriptions.map(
       (description, index) => ({
         id: `${task.id}-step-${index + 1}`,
         taskId: task.id,
