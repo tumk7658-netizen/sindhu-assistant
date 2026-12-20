@@ -5,6 +5,7 @@ import Constants from "expo-constants";
 import * as Speech from "expo-speech";
 import * as FileSystem from "expo-file-system/legacy";
 import { getApiBaseUrl } from "@/constants/oauth";
+import { useSindhuAssistant } from "@/hooks/use-sindhu-assistant";
 import { getSindhuVoiceStatus, openSindhuNotificationSettings, startSindhuVoice, stopSindhuVoice } from "@/services/sindhu-voice";
 
 type Check = { name: string; status: string };
@@ -82,6 +83,12 @@ export default function SystemToolsScreen() {
       <Text style={s.heading}>Diagnostics</Text>
       {checks.map(item => <View key={item.name} style={s.line}><Text style={s.name}>{item.name}</Text><Text style={s.value}>{item.status}</Text></View>)}
       <Pressable style={s.secondary} onPress={() => void diagnose()}><Text style={s.secondaryText}>மீண்டும் சோதனை செய்</Text></Pressable>
+    </View>
+    <View style={s.card}>
+      <Text style={s.heading}>Safety / Emergency Protocol</Text>
+      <Text style={s.body}>இரண்டு செயல்களும் Master அனுமதி மற்றும் உறுதிப்படுத்தல் கட்டுப்பாட்டுக்கு உட்பட்டவை.</Text>
+      <Pressable style={s.secondary} onPress={() => Alert.alert("Safety Mode", "Guest பாதுகாப்பு முறையைச் செயல்படுத்தவா?", [{ text: "ரத்து", style: "cancel" }, { text: "செயல்படுத்து", onPress: () => void assistant.submitText("பாதுகாப்பு நடைமுறையை செயல்படுத்து") }])}><Text style={s.secondaryText}>Safety Mode தொடங்கு</Text></Pressable>
+      <Pressable style={s.secondary} onPress={() => Alert.alert("Emergency Protocol", "அவசர உதவி நடைமுறையைத் தொடங்கவா? அடுத்த கட்ட அனுமதிகளும் உறுதிப்படுத்தலும் தேவைப்படும்.", [{ text: "ரத்து", style: "cancel" }, { text: "தொடங்கு", style: "destructive", onPress: () => void assistant.submitText("அவசரநிலை செயல்முறையை இயக்கு") }])}><Text style={s.secondaryText}>Emergency Protocol தொடங்கு</Text></Pressable>
     </View>
     <View style={s.card}>
       <Text style={s.heading}>Device Integrations</Text>
