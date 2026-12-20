@@ -1,4 +1,5 @@
 import { executeSindhuAction } from "@/lib/sindhu/action-dispatcher";
+import { retrieveSindhuNotes } from "@/lib/sindhu/notes-storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   RecordingPresets,
@@ -330,9 +331,23 @@ const travelSessionStartedAt = useRef(0);
       }
 
       if (command.kind !== "assistant-question") {
-      await executeSindhuAction(command);
-      return command;
-    }
+        const actionResult = await executeSindhuAction(command);
+        if (
+          command.kind === "notes-create" ||
+          command.kind === "notes-read" ||
+          command.kind === "notes-update" ||
+          command.kind === "notes-delete"
+        ) {
+          const noteDetails = command.kind === "notes-read" && actionResult.success && Array.isArray(actionResult.data)
+            ? actionResult.data.map((note) => {
+                const item = note as { id?: string; title?: string; content?: string };
+                return `\\n${item.title ?? "குறிப்பு"} [${item.id ?? ""}]: ${item.content ?? ""}`;
+              }).join("")
+            : "";
+          reply(`${actionResult.message}${noteDetails}`);
+        }
+        return command;
+      }
 
       setStatus("thinking");
       const history = messagesRef.current.slice(0, -1).slice(-8).map(({ role, text: itemText }) => ({
@@ -353,8 +368,20 @@ const travelSessionStartedAt = useRef(0);
             })()
             : travelStatusText
           : "GPS பயணக் கண்காணிப்பு செயல்பாட்டில் இல்லை";
+        let memoryContext = "";
+        try {
+          const relevantNotes = await retrieveSindhuNotes(command.text, 5);
+          if (relevantNotes.length) {
+            memoryContext = relevantNotes
+              .map((note) => `- ${note.title}: ${note.content.slice(0, 1_200)}`)
+              .join("\\n");
+          }
+        } catch {
+          // Keep the assistant usable when local memory is unavailable; never overwrite memory here.
+          memoryContext = "";
+        }
         const contextualMessage =
-          `${command.text}\n\nதற்போதைய பயணச் சூழல்: ${travelContext}`;
+          `${command.text}\\n\\nபொருத்தமான பயனர் சேமித்த நினைவுகள் (பதில் அளிக்கத் தொடர்புடையவை மட்டும் பயன்படுத்தவும்):\\n${memoryContext || "பொருத்தமான நினைவு இல்லை"}\\n\\nதற்போதைய பயணச் சூழல்: ${travelContext}`;
         const result = await askSindhu({
           message: contextualMessage,
           language,
