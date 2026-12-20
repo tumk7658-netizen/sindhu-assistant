@@ -341,7 +341,7 @@ const travelSessionStartedAt = useRef(0);
           const noteDetails = command.kind === "notes-read" && actionResult.success && Array.isArray(actionResult.data)
             ? actionResult.data.map((note) => {
                 const item = note as { id?: string; title?: string; content?: string };
-                return `\\n${item.title ?? "குறிப்பு"} [${item.id ?? ""}]: ${item.content ?? ""}`;
+                return `\n${item.title ?? "குறிப்பு"} [${item.id ?? ""}]: ${item.content ?? ""}`;
               }).join("")
             : "";
           reply(`${actionResult.message}${noteDetails}`);
@@ -381,7 +381,7 @@ const travelSessionStartedAt = useRef(0);
           memoryContext = "";
         }
         const contextualMessage =
-          `${command.text}\\n\\nபொருத்தமான பயனர் சேமித்த நினைவுகள் (பதில் அளிக்கத் தொடர்புடையவை மட்டும் பயன்படுத்தவும்):\\n${memoryContext || "பொருத்தமான நினைவு இல்லை"}\\n\\nதற்போதைய பயணச் சூழல்: ${travelContext}`;
+          `${command.text}\n\nபொருத்தமான பயனர் சேமித்த நினைவுகள் (பதில் அளிக்கத் தொடர்புடையவை மட்டும் பயன்படுத்தவும்):\n${memoryContext || "பொருத்தமான நினைவு இல்லை"}\n\nதற்போதைய பயணச் சூழல்: ${travelContext}`;
         const result = await askSindhu({
           message: contextualMessage,
           language,
