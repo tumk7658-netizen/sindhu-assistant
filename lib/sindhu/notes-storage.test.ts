@@ -1,4 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  createSindhuNote,
+  deleteSindhuNote,
+  exportSindhuMemoryToAndroidFolder,
+  listSindhuMemoryBackups,
+  listSindhuNotes,
+  retrieveSindhuNotes,
+  updateSindhuNote,
+} from "./notes-storage";
+
 
 const fileState = vi.hoisted(() => ({ files: new Map<string, string>() }));
 
@@ -42,16 +52,6 @@ vi.mock("expo-file-system/legacy", () => ({
     createFileAsync: async (directoryUri: string, name: string) => `${directoryUri}/${name}`,
   },
 }));
-
-import {
-  createSindhuNote,
-  deleteSindhuNote,
-  exportSindhuMemoryToAndroidFolder,
-  listSindhuMemoryBackups,
-  listSindhuNotes,
-  retrieveSindhuNotes,
-  updateSindhuNote,
-} from "./notes-storage";
 
 describe("Smart Memory local storage", () => {
   beforeEach(() => { fileState.files.clear(); });
