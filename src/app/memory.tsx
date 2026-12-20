@@ -18,6 +18,7 @@ import {
   restoreSindhuMemoryBackup,
   updateSindhuNote,
   exportSindhuMemoryToAndroidFolder,
+  getSindhuMemoryFileStatus,
   type SindhuMemoryBackup,
   type SindhuNote,
 } from "@/lib/sindhu/notes-storage";
@@ -36,13 +37,14 @@ export default function MemoryScreen() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [storedNotes, storedBackups] = await Promise.all([
+      const [storedNotes, storedBackups, fileStatus] = await Promise.all([
         listSindhuNotes(),
         listSindhuMemoryBackups(),
+        getSindhuMemoryFileStatus(),
       ]);
       setNotes(storedNotes);
       setBackups(storedBackups);
-      setStatus(`சாதனத்தில் ${storedNotes.length} நினைவுகள் • ${storedBackups.length} தானியங்கி Backup`);
+      setStatus(`JSON: ${fileStatus.exists ? "சரிபார்க்கப்பட்டது" : "இன்னும் உருவாக்கப்படவில்லை"} • ${Math.ceil(fileStatus.size / 1024)} KB • ${storedNotes.length} நினைவுகள் • ${fileStatus.backupCount} Backup`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "நினைவகத்தைப் படிக்க முடியவில்லை.");
     } finally {
