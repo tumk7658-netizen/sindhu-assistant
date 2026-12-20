@@ -131,9 +131,17 @@ class SindhuVoiceService : Service() {
                         }
                         if (count == 0) continue
 
+                        // Speaker embeddings need a meaningful voice segment.
+                        // AudioRecord may return short partial reads; never enroll
+                        // or verify from less than one second or near-silence.
+                        if (count < sampleRate) continue
                         val samples = FloatArray(count) { index ->
                             pcm[index].toFloat() / 32768.0f
                         }
+                        var energy = 0.0
+                        for (sample in samples) energy += sample * sample
+                        val rms = kotlin.math.sqrt(energy / samples.size)
+                        if (rms < 0.008) continue
 
                         handleSpeakerSample(samples)
                         val speakerJob = takeSpeakerAction()
@@ -162,13 +170,7 @@ class SindhuVoiceService : Service() {
                             }
                         }
 
-                        // Dolphin is an offline recognizer; avoid running inference
-                        // on five-second buffers that contain only room noise.
-                        var energy = 0.0
-                        for (sample in samples) energy += sample * sample
-                        val rms = kotlin.math.sqrt(energy / samples.size)
-                        if (rms < 0.008) continue
-
+                        // Avoid running offline inference on unusable partial frames.
                         val result = engine.recognize(samples)
                         if (result.isNotBlank()) {
                             Log.i(TAG, "Dolphin transcript: $result")
