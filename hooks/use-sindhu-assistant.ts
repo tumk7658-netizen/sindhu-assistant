@@ -43,6 +43,7 @@ const travelSessionStartedAt = useRef(0);
   const [emergencyPhrase, setEmergencyPhrase] = useState("சிந்து பாதுகாப்பு சொல்");
   const [emergencyPhraseEnabled, setEmergencyPhraseEnabled] = useState(false);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [offlineMode, setOfflineMode] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -50,10 +51,11 @@ const travelSessionStartedAt = useRef(0);
       if (!active) return;
       if (raw) {
         try {
-          const saved = JSON.parse(raw) as { language?: unknown; readAloud?: unknown; emergencyPhraseEnabled?: unknown };
+          const saved = JSON.parse(raw) as { language?: unknown; readAloud?: unknown; emergencyPhraseEnabled?: unknown; offlineMode?: unknown };
           setLanguage(saved.language === "en" ? "en" : "ta");
           setReadAloud(saved.readAloud !== false);
           setEmergencyPhraseEnabled(saved.emergencyPhraseEnabled === true);
+          setOfflineMode(saved.offlineMode === true);
         } catch { /* Keep safe defaults for a malformed local settings value. */ }
       }
       setSettingsLoaded(true);
@@ -66,9 +68,9 @@ const travelSessionStartedAt = useRef(0);
     void SecureStore.getItemAsync("sindhu.settings.v1").then(raw => {
       let saved: Record<string, unknown> = {};
       try { saved = raw ? JSON.parse(raw) as Record<string, unknown> : {}; } catch { /* Replace malformed settings. */ }
-      return SecureStore.setItemAsync("sindhu.settings.v1", JSON.stringify({ ...saved, language, readAloud, emergencyPhraseEnabled }));
+      return SecureStore.setItemAsync("sindhu.settings.v1", JSON.stringify({ ...saved, language, readAloud, emergencyPhraseEnabled, offlineMode }));
     }).catch(error => console.error("Could not persist Sindhu preferences:", error));
-  }, [settingsLoaded, language, readAloud, emergencyPhraseEnabled]);
+  }, [settingsLoaded, language, readAloud, emergencyPhraseEnabled, offlineMode]);
   const voicesRef = useRef<Speech.Voice[] | null>(null);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 350);
@@ -377,6 +379,11 @@ const travelSessionStartedAt = useRef(0);
         return command;
       }
 
+      if (offlineMode) {
+        reply("Offline Mode செயல்பாட்டில் உள்ளது. சாதனத்தில் உள்ள உள்ளூர் கட்டளைகள் இயங்கும்; இணைய AI பதிலுக்கு Offline Mode-ஐ Settings-ல் அணைக்கவும்.");
+        return command;
+      }
+
       setStatus("thinking");
       const history = messagesRef.current.slice(0, -1).slice(-8).map(({ role, text: itemText }) => ({
         role,
@@ -534,6 +541,8 @@ const travelSessionStartedAt = useRef(0);
     setEmergencyPhrase,
     emergencyPhraseEnabled,
     setEmergencyPhraseEnabled,
+    offlineMode,
+    setOfflineMode,
     recordingSeconds: Math.floor(recorderState.durationMillis / 1_000),
     isRecording: recorderState.isRecording || status === "recording",
     isBusy: status === "transcribing" || status === "thinking",
