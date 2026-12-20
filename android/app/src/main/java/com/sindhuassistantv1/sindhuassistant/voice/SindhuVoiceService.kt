@@ -108,8 +108,11 @@ class SindhuVoiceService : Service() {
             val engine = SindhuDolphinAsr(assets)
             audioRecord = recorder
             asr = engine
-            recording = true
             recorder.startRecording()
+            check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                "Microphone did not enter recording state"
+            }
+            recording = true
             SindhuVoiceModule.isRunning = true
 
             audioThread = thread(name = "SindhuDolphinAudio") {
@@ -117,10 +120,16 @@ class SindhuVoiceService : Service() {
                 try {
                     while (recording) {
                         val count = recorder.read(pcm, 0, pcm.size)
-                        if (count <= 0) {
-                            if (recording) Log.e(TAG, "Microphone read error: $count")
+                        if (count < 0) {
+                            Log.e(TAG, "Microphone read failed: $count")
+                            if (count == AudioRecord.ERROR_DEAD_OBJECT ||
+                                count == AudioRecord.ERROR_INVALID_OPERATION ||
+                                count == AudioRecord.ERROR_BAD_VALUE) {
+                                break
+                            }
                             continue
                         }
+                        if (count == 0) continue
 
                         val samples = FloatArray(count) { index ->
                             pcm[index].toFloat() / 32768.0f
@@ -152,6 +161,14 @@ class SindhuVoiceService : Service() {
                                 callback?.invoke(false, null, error.message ?: "Speaker operation failed")
                             }
                         }
+
+                        // Dolphin is an offline recognizer; avoid running inference
+                        // on five-second buffers that contain only room noise.
+                        var energy = 0.0
+                        for (sample in samples) energy += sample * sample
+                        val rms = kotlin.math.sqrt(energy / samples.size)
+                        if (rms < 0.008) continue
+
                         val result = engine.recognize(samples)
                         if (result.isNotBlank()) {
                             Log.i(TAG, "Dolphin transcript: $result")
