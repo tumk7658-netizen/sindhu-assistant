@@ -4,13 +4,13 @@ import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { Appearance, NativeModules, Platform } from "react-native";
 
-type Preferences = { language: "ta" | "en"; readAloud: boolean; emergencyPhraseEnabled: boolean; offlineMode: boolean; voiceSpeed: "slow" | "normal" | "fast"; voiceStyle: "auto" | "male" | "female"; theme: "system" | "light" | "dark" };
+type Preferences = { language: "ta" | "en"; readAloud: boolean; emergencyPhraseEnabled: boolean; offlineMode: boolean; voiceSpeed: "slow" | "normal" | "fast"; voiceStyle: "auto" | "male" | "female"; wakeWordEnabled: boolean; theme: "system" | "light" | "dark" };
 const KEY = "sindhu.settings.v1";
-const DEFAULTS: Preferences = { language: "ta", readAloud: true, emergencyPhraseEnabled: false, offlineMode: false, voiceSpeed: "normal", voiceStyle: "auto", theme: "system" };
+const DEFAULTS: Preferences = { language: "ta", readAloud: true, emergencyPhraseEnabled: false, offlineMode: false, voiceSpeed: "normal", voiceStyle: "auto", wakeWordEnabled: false, theme: "system" };
 const rows = [
 ["மொழி தேர்வு","தமிழ் / English","அடிப்படை உள்ளது; முழு செயலியுடன் இணைக்க வேண்டும்"],
 ["Voice Assistant","குரல் உள்ளீடு / பதில்","Native கோடு உள்ளது; சாதனச் சோதனை தேவை"],
-["Wake Word","குரல் அழைப்பு சொல்","முழுமையாக உருவாக்கப்படவில்லை"],
+["Wake Word","குரல் அழைப்பு சொல்","செயலில் உள்ள குரல் அமர்வில் “சிந்து” / “Sindhu” அழைப்பை அடையாளம் காணும்"],
 ["Voice Speed & Type","பேசும் வேகம் / குரல்","மெதுவாக / சாதாரணம் / வேகமாக; Auto / பெண் / ஆண் குரல் தேர்வு"],
 ["AI Brain","AI Backend இணைப்பு","API கோடு உள்ளது; சேவைச் சோதனை தேவை"],
 ["Offline Mode","இணையமில்லா செயல்பாடு","Local command மட்டும்; இணைய AI கோரிக்கைகள் நிறுத்தப்படும்"],
@@ -44,6 +44,7 @@ export default function SettingsScreen() {
  <Text style={s.title}>SINDHU Settings</Text><Text style={s.sub}>அமைப்புகள் சாதனத்தில் பாதுகாப்பாகச் சேமிக்கப்படும்.</Text>
  <View style={s.card}><Text style={s.heading}>அடிப்படை அமைப்புகள்</Text><Text style={s.label}>மொழி</Text><View style={s.pills}><Text onPress={()=>void update({language:"ta"})} style={[s.pill,prefs.language==="ta"&&s.selected]}>தமிழ்</Text><Text onPress={()=>void update({language:"en"})} style={[s.pill,prefs.language==="en"&&s.selected]}>English</Text></View>
  <View style={s.line}><Text style={s.label}>குரல் பதில் (Read Aloud)</Text><Switch value={prefs.readAloud} onValueChange={v=>void update({readAloud:v})}/></View>
+ <View style={s.line}><Text style={s.label}>Wake Word — சிந்து என்று அழைத்தால்</Text><Switch value={prefs.wakeWordEnabled} onValueChange={v=>void update({wakeWordEnabled:v})}/></View>
  <Text style={s.label}>Voice Speed</Text><View style={s.pills}>{(["slow","normal","fast"] as const).map(v=><Text key={v} onPress={()=>void update({voiceSpeed:v})} style={[s.pill,prefs.voiceSpeed===v&&s.selected]}>{v==="slow"?"மெதுவாக":v==="fast"?"வேகமாக":"சாதாரணம்"}</Text>)}</View>
  <Text style={s.label}>Voice Type</Text><View style={s.pills}>{(["auto","female","male"] as const).map(v=><Text key={v} onPress={()=>void update({voiceStyle:v})} style={[s.pill,prefs.voiceStyle===v&&s.selected]}>{v==="auto"?"தானியங்கி":v==="female"?"பெண் குரல்":"ஆண் குரல்"}</Text>)}</View>
  <View style={s.line}><Text style={s.label}>Emergency Phrase</Text><Switch value={prefs.emergencyPhraseEnabled} onValueChange={v=>void update({emergencyPhraseEnabled:v})}/></View>
