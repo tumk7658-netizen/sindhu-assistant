@@ -156,6 +156,25 @@ jobs:
           set -o pipefail
           ./gradlew assembleRelease --no-daemon --stacktrace --max-workers=2 2>&1 | tee "$RUNNER_TEMP/sindhu-ci-logs/gradle-build.log"
 
+      - name: Verify embedded JavaScript bundle in APK
+        shell: bash
+        run: |
+          APK="$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          if ! unzip -l "$APK" | grep -Eq 'assets/index\.android\.bundle|assets/index\.bundle'; then
+            echo "ERROR: Release APK is missing the embedded React Native JavaScript bundle."
+            exit 1
+          fi
+          echo "Verified embedded JavaScript bundle: $APK"
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sesi-assistant-release-apk-${{ github.run_number }}
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Enable KVM access for Android emulator
         run: |
           if [ ! -e /dev/kvm ]; then
@@ -195,24 +214,6 @@ jobs:
               exit 1
             fi
 
-      - name: Verify embedded JavaScript bundle in APK
-        shell: bash
-        run: |
-          APK="$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
-          test -n "$APK"
-          if ! unzip -l "$APK" | grep -Eq 'assets/index\.android\.bundle|assets/index\.bundle'; then
-            echo "ERROR: Release APK is missing the embedded React Native JavaScript bundle."
-            exit 1
-          fi
-          echo "Verified embedded JavaScript bundle: $APK"
-
-      - name: Upload installable APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: sesi-assistant-release-apk-${{ github.run_number }}
-          path: android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-          retention-days: 14
 
       - name: Collect CI diagnostics
         if: always()
