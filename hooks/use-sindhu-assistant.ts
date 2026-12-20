@@ -44,6 +44,8 @@ const travelSessionStartedAt = useRef(0);
   const [emergencyPhraseEnabled, setEmergencyPhraseEnabled] = useState(false);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [offlineMode, setOfflineMode] = useState(false);
+  const [voiceSpeed, setVoiceSpeed] = useState<"slow" | "normal" | "fast">("normal");
+  const [voiceStyle, setVoiceStyle] = useState<"auto" | "male" | "female">("auto");
 
   useEffect(() => {
     let active = true;
@@ -51,11 +53,13 @@ const travelSessionStartedAt = useRef(0);
       if (!active) return;
       if (raw) {
         try {
-          const saved = JSON.parse(raw) as { language?: unknown; readAloud?: unknown; emergencyPhraseEnabled?: unknown; offlineMode?: unknown };
+          const saved = JSON.parse(raw) as { language?: unknown; readAloud?: unknown; emergencyPhraseEnabled?: unknown; offlineMode?: unknown; voiceSpeed?: unknown; voiceStyle?: unknown };
           setLanguage(saved.language === "en" ? "en" : "ta");
           setReadAloud(saved.readAloud !== false);
           setEmergencyPhraseEnabled(saved.emergencyPhraseEnabled === true);
           setOfflineMode(saved.offlineMode === true);
+          setVoiceSpeed(saved.voiceSpeed === "slow" || saved.voiceSpeed === "fast" ? saved.voiceSpeed : "normal");
+          setVoiceStyle(saved.voiceStyle === "male" || saved.voiceStyle === "female" ? saved.voiceStyle : "auto");
         } catch { /* Keep safe defaults for a malformed local settings value. */ }
       }
       setSettingsLoaded(true);
@@ -68,9 +72,9 @@ const travelSessionStartedAt = useRef(0);
     void SecureStore.getItemAsync("sindhu.settings.v1").then(raw => {
       let saved: Record<string, unknown> = {};
       try { saved = raw ? JSON.parse(raw) as Record<string, unknown> : {}; } catch { /* Replace malformed settings. */ }
-      return SecureStore.setItemAsync("sindhu.settings.v1", JSON.stringify({ ...saved, language, readAloud, emergencyPhraseEnabled, offlineMode }));
+      return SecureStore.setItemAsync("sindhu.settings.v1", JSON.stringify({ ...saved, language, readAloud, emergencyPhraseEnabled, offlineMode, voiceSpeed, voiceStyle }));
     }).catch(error => console.error("Could not persist Sindhu preferences:", error));
-  }, [settingsLoaded, language, readAloud, emergencyPhraseEnabled, offlineMode]);
+  }, [settingsLoaded, language, readAloud, emergencyPhraseEnabled, offlineMode, voiceSpeed, voiceStyle]);
   const voicesRef = useRef<Speech.Voice[] | null>(null);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 350);
@@ -101,14 +105,15 @@ const travelSessionStartedAt = useRef(0);
             voice.language.replace(/_/g, "-").toLowerCase().startsWith(language),
           );
           const selectedVoice =
-            (language === "ta"
-              ? matchingVoices.find((voice) => /female|woman/i.test(voice.name))
-              : undefined) ?? matchingVoices[0];
+            (voiceStyle === "auto"
+              ? (language === "ta" ? matchingVoices.find((voice) => /female|woman/i.test(voice.name)) : undefined)
+              : matchingVoices.find((voice) => voiceStyle === "female" ? /female|woman/i.test(voice.name) : /male|man/i.test(voice.name))) ?? matchingVoices[0];
+          const speechRate = voiceSpeed === "slow" ? 0.78 : voiceSpeed === "fast" ? 1.12 : 0.92;
           await Speech.stop();
           Speech.speak(text, {
             language: locale,
             ...(selectedVoice ? { voice: selectedVoice.identifier } : {}),
-            rate: 0.92,
+            rate: speechRate,
             pitch: 1.02,
             onError: () => setError("Text-to-speech is unavailable on this device."),
           });
@@ -117,7 +122,7 @@ const travelSessionStartedAt = useRef(0);
         }
       })();
     },
-    [language, readAloud],
+    [language, readAloud, voiceSpeed, voiceStyle],
   );
 
   useEffect(() => {
@@ -543,6 +548,10 @@ const travelSessionStartedAt = useRef(0);
     setEmergencyPhraseEnabled,
     offlineMode,
     setOfflineMode,
+    voiceSpeed,
+    setVoiceSpeed,
+    voiceStyle,
+    setVoiceStyle,
     recordingSeconds: Math.floor(recorderState.durationMillis / 1_000),
     isRecording: recorderState.isRecording || status === "recording",
     isBusy: status === "transcribing" || status === "thinking",
