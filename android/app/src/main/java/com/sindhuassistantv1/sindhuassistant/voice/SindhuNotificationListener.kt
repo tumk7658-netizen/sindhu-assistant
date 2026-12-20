@@ -192,15 +192,16 @@ class SindhuNotificationListener : NotificationListenerService() {
       speechReady = false
       return
     }
+    // Prefer an installed offline Tamil voice, but do not disable TTS when
+    // the device exposes Tamil only through its default/network voice.
     val bestVoice = engine.voices
       ?.filter { it.locale.language == locale.language && !it.isNetworkConnectionRequired }
       ?.sortedWith(compareBy({ !it.name.contains("female", ignoreCase = true) }, { it.name }))
       ?.firstOrNull()
-    if (bestVoice == null) {
-      speechReady = false
-      return
-    }
-    engine.voice = bestVoice
+    if (bestVoice != null) engine.voice = bestVoice
+    // setLanguage() above confirms the engine can speak this locale. If no
+    // dedicated Tamil voice is installed, Android's selected default voice
+    // remains usable (it may require network access).
     engine.setSpeechRate(0.92f)
     engine.setPitch(1.02f)
     speechReady = true
