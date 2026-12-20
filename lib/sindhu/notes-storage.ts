@@ -130,7 +130,7 @@ export async function listSindhuNotes(): Promise<SindhuNote[]> {
 }
 
 export async function retrieveSindhuNotes(query: string, limit = 5): Promise<SindhuNote[]> {
-  const terms = query.toLocaleLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter((term) => term.length > 1);
+  const terms = query.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((term) => term.length > 1);
   if (!terms.length) return [];
   return withStorageLock(async () => {
     const notes = await readAllNotes();
