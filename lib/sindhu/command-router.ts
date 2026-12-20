@@ -142,7 +142,7 @@ export function routeCommand(
     return { kind: "notes-delete", id: noteDeleteMatch[1] };
   }
 
-  const noteUpdateMatch = transcript.match(/^(?:edit note|குறிப்பு திருத்து)\s+(note-[a-z0-9-]+)\s*\\|\s*([^|]+)\s*\\|\s*(.+)$/i);
+  const noteUpdateMatch = transcript.match(/^(?:edit note|குறிப்பு திருத்து)\s+(note-[a-z0-9-]+)\s*\|\s*([^|]+)\s*\|\s*(.+)$/i);
   if (noteUpdateMatch) {
     return {
       kind: "notes-update",
