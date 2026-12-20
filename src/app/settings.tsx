@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { NativeModules, Platform } from "react-native";
+import { Appearance, NativeModules, Platform } from "react-native";
 
 type Preferences = { language: "ta" | "en"; readAloud: boolean; emergencyPhraseEnabled: boolean; theme: "system" | "light" | "dark" };
 const KEY = "sindhu.settings.v1";
@@ -37,8 +37,8 @@ export default function SettingsScreen() {
  const router = useRouter();
  const [prefs,setPrefs]=useState<Preferences>(DEFAULTS);
  const [loaded,setLoaded]=useState(false);
- useEffect(()=>{let active=true; SecureStore.getItemAsync(KEY).then(raw=>{if(!active)return;if(raw){try{setPrefs({...DEFAULTS,...JSON.parse(raw)});}catch{setPrefs(DEFAULTS);}}setLoaded(true);}).catch(()=>setLoaded(true));return()=>{active=false;};},[]);
- const update=async(patch:Partial<Preferences>)=>{const next={...prefs,...patch};setPrefs(next);try{await SecureStore.setItemAsync(KEY,JSON.stringify(next));}catch{Alert.alert("சிந்து","அமைப்புகளைச் சேமிக்க முடியவில்லை.");}};
+ useEffect(()=>{let active=true; SecureStore.getItemAsync(KEY).then(raw=>{if(!active)return;if(raw){try{const saved={...DEFAULTS,...JSON.parse(raw)};setPrefs(saved);Appearance.setColorScheme(saved.theme==="system"?null:saved.theme);}catch{setPrefs(DEFAULTS);Appearance.setColorScheme(null);}}else{Appearance.setColorScheme(null);}setLoaded(true);}).catch(()=>setLoaded(true));return()=>{active=false;};},[]);
+ const update=async(patch:Partial<Preferences>)=>{const next={...prefs,...patch};setPrefs(next);Appearance.setColorScheme(next.theme==="system"?null:next.theme);try{await SecureStore.setItemAsync(KEY,JSON.stringify(next));}catch{Alert.alert("சிந்து","அமைப்புகளைச் சேமிக்க முடியவில்லை.");}};
  const checks=[["Android Native",Platform.OS==="android"?"Android சூழல்":"Android சாதனம் தேவை"],["Voice Module",NativeModules.SindhuVoice?"Native module பதிவு உள்ளது":"Native module கிடைக்கவில்லை"],["Biometric Module",NativeModules.SindhuBiometricModule?"Module பதிவு உள்ளது":"Module கிடைக்கவில்லை"],["Device Module",NativeModules.SindhuDeviceModule?"Module பதிவு உள்ளது":"Module கிடைக்கவில்லை"],["Preferences",loaded?"ஏற்றப்பட்டது":"ஏற்றப்படுகிறது"]] as const;
  return <ScrollView style={s.page} contentContainerStyle={s.content}>
  <Text style={s.title}>SINDHU Settings</Text><Text style={s.sub}>அமைப்புகள் சாதனத்தில் பாதுகாப்பாகச் சேமிக்கப்படும்.</Text>
