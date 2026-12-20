@@ -50,8 +50,16 @@ export function setSindhuNotificationAllowlist(names:string[]):void { SindhuVoic
 export function setSindhuNotificationReadAloud(enabled:boolean,whileLocked=false,languageTag='ta-IN'):void { SindhuVoice?.setNotificationReadAloud?.(enabled,whileLocked,languageTag); }
 export type FamilyVoiceGender='male'|'female';
 export function speakFamilyVoice(text:string,gender:FamilyVoiceGender):boolean { if(Platform.OS!=='android'||!SindhuVoice?.speakFamily)return false;SindhuVoice.speakFamily(text,gender);return true; }
-export async function beginSpeakerEnrollment():Promise<boolean>{if(Platform.OS!=='android'||!SindhuVoice?.beginSpeakerEnrollment)return false;SindhuVoice.beginSpeakerEnrollment();return true;}
-export async function beginSpeakerVerification():Promise<boolean>{if(Platform.OS!=='android'||!SindhuVoice?.beginSpeakerVerification)return false;SindhuVoice.beginSpeakerVerification();return true;}
+export async function beginSpeakerEnrollment():Promise<boolean>{
+  if(Platform.OS!=='android'||!SindhuVoice?.beginSpeakerEnrollment)return false;
+  try { return (await SindhuVoice.beginSpeakerEnrollment()) === true; }
+  catch(error) { console.error('Master speaker enrollment could not start:', error); return false; }
+}
+export async function beginSpeakerVerification():Promise<boolean>{
+  if(Platform.OS!=='android'||!SindhuVoice?.beginSpeakerVerification)return false;
+  try { return (await SindhuVoice.beginSpeakerVerification()) === true; }
+  catch(error) { console.error('Master speaker verification could not start:', error); return false; }
+}
 export async function getSpeakerStatus():Promise<string>{if(Platform.OS!=='android'||!SindhuVoice?.getSpeakerStatus)return 'unavailable';return await SindhuVoice.getSpeakerStatus();}
 export async function enrollMasterSpeaker():Promise<{success:boolean}>{if(Platform.OS!=='android'||!SindhuVoice)throw new Error('Android voice module unavailable');const mic=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);if(mic!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('மைக்ரோஃபோன் அனுமதி தேவை');if(Number(Platform.Version)>=33){const n=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);if(n!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('அறிவிப்பு அனுமதி தேவை');}return await SindhuVoice.enrollMasterSpeaker();}
 export async function verifyMasterSpeaker():Promise<{success:boolean;similarity?:number}>{if(Platform.OS!=='android'||!SindhuVoice)throw new Error('Android voice module unavailable');const mic=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);if(mic!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('மைக்ரோஃபோன் அனுமதி தேவை');if(Number(Platform.Version)>=33){const n=await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);if(n!==PermissionsAndroid.RESULTS.GRANTED)throw new Error('அறிவிப்பு அனுமதி தேவை');}return await SindhuVoice.verifyMasterSpeaker();}
