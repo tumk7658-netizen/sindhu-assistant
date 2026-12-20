@@ -374,7 +374,7 @@ const travelSessionStartedAt = useRef(0);
           if (relevantNotes.length) {
             memoryContext = relevantNotes
               .map((note) => `- ${note.title}: ${note.content.slice(0, 1_200)}`)
-              .join("\\n");
+              .join("\n");
           }
         } catch {
           // Keep the assistant usable when local memory is unavailable; never overwrite memory here.
