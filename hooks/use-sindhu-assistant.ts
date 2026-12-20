@@ -8,7 +8,7 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from "expo-audio";
-import * as FileSystem from "expo-file-system/legacy";
+import * as FileSystem from "expo-file-system/legacy";\nimport * as SecureStore from "expo-secure-store";
 import * as Speech from "expo-speech";
 import { Platform } from "react-native";
 import { askSindhu, transcribeSindhu } from "@/lib/sindhu/api";
@@ -40,7 +40,7 @@ const travelSessionStartedAt = useRef(0);
   const [draft, setDraft] = useState("");
   const [readAloud, setReadAloud] = useState(true);
   const [emergencyPhrase, setEmergencyPhrase] = useState("சிந்து பாதுகாப்பு சொல்");
-  const [emergencyPhraseEnabled, setEmergencyPhraseEnabled] = useState(false);
+  const [emergencyPhraseEnabled, setEmergencyPhraseEnabled] = useState(false);\n  const [settingsLoaded, setSettingsLoaded] = useState(false);\n\n  useEffect(() => {\n    let active = true;\n    void SecureStore.getItemAsync("sindhu.settings.v1").then(raw => {\n      if (!active) return;\n      if (raw) {\n        try {\n          const saved = JSON.parse(raw) as { language?: unknown; readAloud?: unknown; emergencyPhraseEnabled?: unknown };\n          setLanguage(saved.language === "en" ? "en" : "ta");\n          setReadAloud(saved.readAloud !== false);\n          setEmergencyPhraseEnabled(saved.emergencyPhraseEnabled === true);\n        } catch { /* Keep safe defaults for a malformed local settings value. */ }\n      }\n      setSettingsLoaded(true);\n    }).catch(() => { if (active) setSettingsLoaded(true); });\n    return () => { active = false; };\n  }, []);\n\n  useEffect(() => {\n    if (!settingsLoaded) return;\n    void SecureStore.getItemAsync("sindhu.settings.v1").then(raw => {\n      let saved: Record<string, unknown> = {};\n      try { saved = raw ? JSON.parse(raw) as Record<string, unknown> : {}; } catch { /* Replace malformed settings. */ }\n      return SecureStore.setItemAsync("sindhu.settings.v1", JSON.stringify({ ...saved, language, readAloud, emergencyPhraseEnabled }));\n    }).catch(error => console.error("Could not persist Sindhu preferences:", error));\n  }, [settingsLoaded, language, readAloud, emergencyPhraseEnabled]);
   const voicesRef = useRef<Speech.Voice[] | null>(null);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 350);
