@@ -191,26 +191,57 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
         }
     }
 
-    @ReactMethod fun beginSpeakerEnrollment() {
-        val prefs = reactApplicationContext.getSharedPreferences("sindhu_voice_security", 0)
+    @ReactMethod fun beginSpeakerEnrollment(promise: Promise) {
+        val context = reactApplicationContext
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            promise.reject("MICROPHONE_PERMISSION_REQUIRED", "மைக்ரோஃபோன் அனுமதி தேவை")
+            return
+        }
+        val prefs = context.getSharedPreferences("sindhu_voice_security", 0)
         if (!canEnrollMasterSpeaker()) {
             prefs.edit()
                 .putString("SINDHU_SPEAKER_STATUS", "master_reauth_required")
                 .putString("SINDHU_SPEAKER_MODE", "")
                 .apply()
+            promise.reject("MASTER_REAUTH_REQUIRED", "Master சரிபார்ப்பு தேவை")
             return
         }
-        prefs.edit()
-            .putString("SINDHU_SPEAKER_STATUS", "enrolling")
-            .putString("SINDHU_SPEAKER_MODE", "enroll")
-            .apply()
-        startVoiceServiceInternal()
+        try {
+            prefs.edit()
+                .putString("SINDHU_SPEAKER_STATUS", "enrolling")
+                .putString("SINDHU_SPEAKER_MODE", "enroll")
+                .apply()
+            startVoiceServiceInternal()
+            promise.resolve(true)
+        } catch (error: Exception) {
+            prefs.edit().putString("SINDHU_SPEAKER_STATUS", "error").putString("SINDHU_SPEAKER_MODE", "").apply()
+            promise.reject("SPEAKER_ENROLLMENT_START_FAILED", error)
+        }
     }
 
-    @ReactMethod fun beginSpeakerVerification() {
-        reactApplicationContext.getSharedPreferences("sindhu_voice_security", 0).edit()
-            .putString("SINDHU_SPEAKER_STATUS", "verifying").putString("SINDHU_SPEAKER_MODE", "verify").apply()
-        startVoiceServiceInternal()
+    @ReactMethod fun beginSpeakerVerification(promise: Promise) {
+        val context = reactApplicationContext
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            promise.reject("MICROPHONE_PERMISSION_REQUIRED", "மைக்ரோஃபோன் அனுமதி தேவை")
+            return
+        }
+        val prefs = context.getSharedPreferences("sindhu_voice_security", 0)
+        if (SindhuSpeakerStore(context).load() == null) {
+            prefs.edit().putString("SINDHU_SPEAKER_STATUS", "not_enrolled").putString("SINDHU_SPEAKER_MODE", "").apply()
+            promise.reject("MASTER_SPEAKER_NOT_ENROLLED", "முதலில் Master குரலைப் பதிவு செய்யவும்")
+            return
+        }
+        try {
+            prefs.edit()
+                .putString("SINDHU_SPEAKER_STATUS", "verifying")
+                .putString("SINDHU_SPEAKER_MODE", "verify")
+                .apply()
+            startVoiceServiceInternal()
+            promise.resolve(true)
+        } catch (error: Exception) {
+            prefs.edit().putString("SINDHU_SPEAKER_STATUS", "error").putString("SINDHU_SPEAKER_MODE", "").apply()
+            promise.reject("SPEAKER_VERIFICATION_START_FAILED", error)
+        }
     }
 
     @ReactMethod fun getSpeakerStatus(promise: Promise) {
