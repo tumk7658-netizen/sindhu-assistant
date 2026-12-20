@@ -1,14 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import DateTimePicker from "@react-native-community/datetimepicker";
 import { createPersonalTask, deletePersonalTask, listPersonalTasks, updatePersonalTaskStatus, type SindhuPersonalTask } from "@/lib/sindhu/personal-manager";
 
 export default function PersonalManagerScreen() {
   const [tasks, setTasks] = useState<SindhuPersonalTask[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [due, setDue] = useState<Date | null>(null);
-  const [showPicker, setShowPicker] = useState(false);
+  const [dueText, setDueText] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => { try { setTasks(await listPersonalTasks()); } catch (e) { Alert.alert("Personal Manager", e instanceof Error ? e.message : "Task படிக்க முடியவில்லை."); } }, []);
   useEffect(() => { void load(); }, [load]);
@@ -16,8 +14,10 @@ export default function PersonalManagerScreen() {
     if (busy) return;
     setBusy(true);
     try {
-      await createPersonalTask({ title, description, dueAt: due?.getTime() ?? null });
-      setTitle(""); setDescription(""); setDue(null);
+      const dueAt = dueText.trim() ? new Date(dueText.trim().replace(" ", "T")).getTime() : null;
+      if (dueText.trim() && !Number.isFinite(dueAt)) throw new Error("Reminder நேரத்தை YYYY-MM-DD HH:mm வடிவில் உள்ளிடவும்.");
+      await createPersonalTask({ title, description, dueAt });
+      setTitle(""); setDescription(""); setDueText("");
       await load();
       Alert.alert("சிந்து", "Task சேமிக்கப்பட்டது.");
     } catch (e) { Alert.alert("Task சேமிக்கவில்லை", e instanceof Error ? e.message : "மீண்டும் முயற்சிக்கவும்."); }
@@ -39,8 +39,8 @@ export default function PersonalManagerScreen() {
       <TextInput value={title} onChangeText={setTitle} maxLength={180} placeholder="என்ன செய்ய வேண்டும்?" style={s.input}/>
       <Text style={s.label}>விளக்கம் *</Text>
       <TextInput value={description} onChangeText={setDescription} maxLength={4000} multiline placeholder="Task விவரம்" style={[s.input,s.multiline]}/>
-      <Pressable style={s.secondary} onPress={() => setShowPicker(true)}><Text style={s.secondaryText}>{due ? "நினைவூட்டல்: " + due.toLocaleString() : "Reminder நேரம் அமை"}</Text></Pressable>
-      {showPicker ? <DateTimePicker value={due && due > new Date() ? due : new Date(Date.now()+3600000)} mode="datetime" minimumDate={new Date(Date.now()+60000)} onChange={(_, date) => { setShowPicker(false); if (date) setDue(date); }}/>:null}
+      <Text style={s.label}>Reminder தேதி / நேரம் (விருப்பம்)</Text>
+      <TextInput value={dueText} onChangeText={setDueText} placeholder="YYYY-MM-DD HH:mm" style={s.input}/>
       <Pressable disabled={busy} style={[s.primary,busy && {opacity:0.5}]} onPress={() => void add()}><Text style={s.primaryText}>{busy ? "சேமிக்கிறது..." : "Task சேமி"}</Text></Pressable>
     </View>
     <Text style={s.section}>என்னுடைய Tasks ({tasks.length})</Text>
