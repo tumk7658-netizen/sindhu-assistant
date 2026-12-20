@@ -1,0 +1,68 @@
+name: Sindhu Voice Validation
+
+on:
+  push:
+    branches:
+      - sindhu/complete-10-modules
+    paths:
+      - "src/services/sindhu-voice.ts"
+      - "hooks/use-sindhu-assistant.ts"
+      - "android/app/src/main/java/com/sindhuassistantv1/sindhuassistant/voice/**"
+      - "android/app/src/main/AndroidManifest.xml"
+      - "android/app/src/main/assets/models/sindhu/**"
+      - "android/app/build.gradle"
+      - "android/gradle/**"
+      - ".github/workflows/voice-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  voice-validation:
+    name: Voice code and native Kotlin validation (no APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source and voice models
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Verify Tamil ASR and speaker model assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          dolphin="android/app/src/main/assets/models/sindhu/dolphin/model.int8.onnx"
+          tokens="android/app/src/main/assets/models/sindhu/dolphin/tokens.txt"
+          speaker="android/app/src/main/assets/models/sindhu/speaker/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx"
+          test -s "$dolphin"
+          test -s "$tokens"
+          test -s "$speaker"
+          test "$(wc -c < "$dolphin")" -gt 100000000
+          echo "Tamil Dolphin model: $(wc -c < "$dolphin") bytes"
+          echo "Speaker model: $(wc -c < "$speaker") bytes"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install JavaScript dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Compile native Android voice code (does not package an APK)
+        working-directory: android
+        run: ./gradlew :app:compileDebugKotlin --no-daemon
