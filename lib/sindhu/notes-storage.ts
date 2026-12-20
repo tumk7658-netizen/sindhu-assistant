@@ -123,7 +123,7 @@ async function readAllNotes(): Promise<SindhuNote[]> {
         : error instanceof Error ? error.message : "JSON கோப்பு பழுதடைந்துள்ளது. அசல் கோப்பை மாற்றவில்லை.",
     );
   }
-
+}
 
 async function writeAllNotes(notes: SindhuNote[]): Promise<void> {
   const path = getNotesFilePath();
