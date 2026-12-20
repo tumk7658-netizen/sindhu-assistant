@@ -36,4 +36,4 @@ jobs:
       - name: Smart Memory unit tests
         run: npx vitest run lib/sindhu/notes-storage.test.ts
       - name: Smart Memory focused TypeScript check
-        run: npx tsc --noEmit --strict --skipLibCheck --target ES2022 --module preserve --moduleResolution bundler --jsx react-jsx lib/sindhu/notes-storage.test.ts
+        run: npx tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module preserve --moduleResolution bundler --jsx react-jsx lib/sindhu/notes-storage.test.ts
