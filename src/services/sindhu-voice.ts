@@ -20,6 +20,10 @@ export async function startSindhuVoice(): Promise<boolean> {
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
     console.error('Sindhu voice service did not enter the listening state.');
+    // Avoid leaving a foreground service running after startup timed out.
+    await SindhuVoice.stopListening().catch((error: unknown) =>
+      console.error('Could not stop timed-out Sindhu voice service:', error),
+    );
     return false;
   } catch (error) { console.error('Sindhu native voice start failed:', error); return false; }
 }
