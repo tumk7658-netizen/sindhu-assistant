@@ -186,6 +186,10 @@ class SindhuVoiceService : Service() {
                     }
                     if (audioRecord === recorder) audioRecord = null
                     if (asr === engine) asr = null
+                    // Do not leave a stale microphone foreground notification if
+                    // the recorder or recognizer exits unexpectedly.
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
                 }
             }
         } catch (e: Exception) {
@@ -196,6 +200,8 @@ class SindhuVoiceService : Service() {
             try { asr?.release() } catch (_: Exception) {}
             audioRecord = null
             asr = null
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
         }
     }
 
