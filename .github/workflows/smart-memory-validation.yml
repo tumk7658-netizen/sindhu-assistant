@@ -1,0 +1,34 @@
+name: Sindhu Smart Memory Validation
+
+on:
+  push:
+    branches:
+      - sindhu/complete-10-modules
+    paths:
+      - "lib/sindhu/notes-storage.ts"
+      - "lib/sindhu/commands.ts"
+      - "lib/sindhu/command-router.ts"
+      - "lib/sindhu/action-dispatcher.ts"
+      - "hooks/use-sindhu-assistant.ts"
+      - ".github/workflows/smart-memory-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smart-memory-validation:
+    name: Smart Memory TypeScript and lint checks (no APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Lint Smart Memory files
+        run: npx eslint lib/sindhu/notes-storage.ts lib/sindhu/commands.ts lib/sindhu/command-router.ts lib/sindhu/action-dispatcher.ts hooks/use-sindhu-assistant.ts
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
