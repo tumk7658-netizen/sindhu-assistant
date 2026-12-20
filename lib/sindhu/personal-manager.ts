@@ -126,9 +126,15 @@ export async function updatePersonalTaskStatus(id: string, status: SindhuPersona
     const index = tasks.findIndex(task => task.id === id);
     if (index < 0) throw new Error("Task கிடைக்கவில்லை.");
     const task = tasks[index];
-    if (task.reminderId) await Notifications.cancelScheduledNotificationAsync(task.reminderId).catch(() => undefined);
     tasks[index] = { ...task, status, reminderId: null, updatedAt: Date.now() };
     await writeTasks(tasks);
+    // Persist the status first; only then cancel the reminder. If storage fails,
+    // the original task and its scheduled reminder remain consistent.
+    if (task.reminderId) {
+      await Notifications.cancelScheduledNotificationAsync(task.reminderId).catch((error: unknown) =>
+        console.error("Could not cancel completed task reminder:", error),
+      );
+    }
   });
 }
 export async function deletePersonalTask(id: string): Promise<boolean> {
