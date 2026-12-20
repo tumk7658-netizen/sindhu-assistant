@@ -18,20 +18,37 @@ function getNotesFilePath(): string {
   return `${directory}sindhu-notes.json`;
 }
 
+function isSindhuNote(value: unknown): value is SindhuNote {
+  if (!value || typeof value !== "object") return false;
+  const note = value as Record<string, unknown>;
+  return (
+    typeof note.id === "string" &&
+    typeof note.title === "string" &&
+    typeof note.content === "string" &&
+    typeof note.createdAt === "number" &&
+    Number.isFinite(note.createdAt) &&
+    typeof note.updatedAt === "number" &&
+    Number.isFinite(note.updatedAt)
+  );
+}
+
 async function readAllNotes(): Promise<SindhuNote[]> {
   const path = getNotesFilePath();
+  const info = await FileSystem.getInfoAsync(path);
+  if (!info.exists) return [];
 
   try {
-    const info = await FileSystem.getInfoAsync(path);
-    if (!info.exists) return [];
-
     const raw = await FileSystem.readAsStringAsync(path);
     const parsed: unknown = JSON.parse(raw);
-
-    if (!Array.isArray(parsed)) return [];
-    return parsed as SindhuNote[];
-  } catch {
-    return [];
+    if (!Array.isArray(parsed) || !parsed.every(isSindhuNote)) {
+      throw new Error("குறிப்புகள் கோப்பின் வடிவம் சரியாக இல்லை. தரவைப் பாதுகாக்க மாற்றங்களை நிறுத்தியுள்ளேன்.");
+    }
+    return parsed;
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new Error("குறிப்புகள் கோப்பு படிக்க முடியவில்லை. தரவை அழிக்காமல் பாதுகாப்பாக நிறுத்தியுள்ளேன்.");
+    }
+    throw error;
   }
 }
 
