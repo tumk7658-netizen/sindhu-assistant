@@ -54,14 +54,7 @@ export default function MemoryScreen() {
 
   useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
-  const visibleNotes = useMemo(() => {
-    if (!query.trim()) return notes;
-    const q = query.trim().toLocaleLowerCase();
-    return notes.filter((note) =>
-      note.title.toLocaleLowerCase().includes(q) ||
-      note.content.toLocaleLowerCase().includes(q),
-    );
-  }, [notes, query]);
+  const visibleNotes = notes;
 
   const resetEditor = () => {
     setEditingId(null);
