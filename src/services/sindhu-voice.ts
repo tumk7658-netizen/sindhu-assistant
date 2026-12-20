@@ -10,7 +10,19 @@ export async function startSindhuVoice(): Promise<boolean> {
       const notifications = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
       if (notifications !== PermissionsAndroid.RESULTS.GRANTED) return false;
     }
-    return await SindhuVoice.startListening();
+    const started = await SindhuVoice.startListening();
+    if (!started) return false;
+
+    // startForegroundService() can succeed even when AudioRecord or the ASR
+    // model fails during service initialization. Confirm the native service
+    // actually entered its recording state before reporting success.
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const status = await SindhuVoice.getStatus();
+      if (status?.isListening === true) return true;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    console.error('Sindhu voice service did not enter the listening state.');
+    return false;
   } catch (error) { console.error('Sindhu native voice start failed:', error); return false; }
 }
 export function stopSindhuVoice(): void {
