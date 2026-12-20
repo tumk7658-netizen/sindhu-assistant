@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import * as Linking from 'expo-linking';
-import { Alert } from 'react-native';
+import { Alert, Appearance } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
 import { xasiHandleOAuthCallback } from '@/lib/_core/auth';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { useColorScheme, Pressable, Text, View } from 'react-native';
@@ -57,6 +58,18 @@ export default function TabLayout() {
 
   // Load background task modules only after the root React tree has mounted.
   // A native TaskManager initialization error must not block Home navigation.
+  useEffect(() => {
+    let active = true;
+    void SecureStore.getItemAsync("sindhu.settings.v1").then(raw => {
+      if (!active || !raw) return;
+      try {
+        const saved = JSON.parse(raw) as { theme?: unknown };
+        Appearance.setColorScheme(saved.theme === "dark" || saved.theme === "light" ? saved.theme : null);
+      } catch { Appearance.setColorScheme(null); }
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     let active = true;
     const handleUrl = async (url: string) => {
