@@ -11,6 +11,7 @@ on:
       - "android/app/src/main/AndroidManifest.xml"
       - "android/app/src/main/assets/models/sindhu/**"
       - "android/app/build.gradle"
+      - "app.json"
       - "android/gradle/**"
       - ".github/workflows/voice-validation.yml"
   workflow_dispatch:
