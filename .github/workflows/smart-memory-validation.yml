@@ -29,6 +29,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Lint Smart Memory files
-        run: npx eslint lib/sindhu/notes-storage.ts lib/sindhu/commands.ts lib/sindhu/command-router.ts lib/sindhu/action-dispatcher.ts hooks/use-sindhu-assistant.ts
+        run: npx eslint lib/sindhu/notes-storage.ts lib/sindhu/notes-storage.test.ts lib/sindhu/commands.ts lib/sindhu/command-router.ts lib/sindhu/action-dispatcher.ts hooks/use-sindhu-assistant.ts src/app/memory.tsx src/app/settings.tsx
       - name: TypeScript typecheck
         run: npx tsc --noEmit
