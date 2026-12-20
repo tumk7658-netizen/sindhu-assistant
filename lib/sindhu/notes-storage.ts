@@ -253,7 +253,12 @@ export async function listSindhuMemoryBackups(): Promise<SindhuMemoryBackup[]> {
     .map(async (name) => {
       const uri = `${directory}${name}`;
       const info = await FileSystem.getInfoAsync(uri);
-      return { uri, name, modifiedAt: info.modificationTime ?? 0, size: info.size ?? 0 };
+      return {
+        uri,
+        name,
+        modifiedAt: info.exists ? info.modificationTime ?? 0 : 0,
+        size: info.exists ? info.size ?? 0 : 0,
+      };
     }));
   return backups.sort((a, b) => b.modifiedAt - a.modifiedAt);
 }
@@ -296,7 +301,7 @@ export async function getSindhuMemoryFileStatus(): Promise<{
     const backups = await listSindhuMemoryBackups();
     return {
       exists: info.exists,
-      size: info.size ?? 0,
+      size: info.exists ? info.size ?? 0 : 0,
       backupCount: backups.length,
     };
   });
