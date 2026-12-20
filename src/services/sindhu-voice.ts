@@ -16,10 +16,12 @@ export async function startSindhuVoice(): Promise<boolean> {
     // startForegroundService() can succeed even when AudioRecord or the ASR
     // model fails during service initialization. Confirm the native service
     // actually entered its recording state before reporting success.
-    for (let attempt = 0; attempt < 8; attempt += 1) {
+    // The bundled Tamil Dolphin model is about 104 MB and can take several
+    // seconds to initialize on lower-memory Android devices.
+    for (let attempt = 0; attempt < 20; attempt += 1) {
       const status = await SindhuVoice.getStatus();
       if (status?.isListening === true) return true;
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
     console.error('Sindhu voice service did not enter the listening state.');
     return false;
