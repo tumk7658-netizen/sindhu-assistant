@@ -1,0 +1,31 @@
+name: Personal Manager, Vision and Creative Studio validation
+on:
+  push:
+    branches:
+      - sindhu/complete-10-modules
+    paths:
+      - "lib/sindhu/chapter19/**"
+      - "lib/sindhu/personal-manager.ts"
+      - "src/app/personal-manager.tsx"
+      - "src/app/vision-intelligence.tsx"
+      - "src/app/creative-studio.tsx"
+      - "src/components/app-tabs.tsx"
+      - "server/_core/sindhu.ts"
+      - ".github/workflows/personal-vision-creative-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Lint changed module files
+        run: npx eslint lib/sindhu/chapter19/task-planning-engine.ts lib/sindhu/personal-manager.ts src/app/personal-manager.tsx src/app/vision-intelligence.tsx src/app/creative-studio.tsx src/components/app-tabs.tsx server/_core/sindhu.ts
+      - name: Personal Manager task validation tests
+        run: npx vitest run lib/sindhu/chapter19/task-planning-engine.test.ts
