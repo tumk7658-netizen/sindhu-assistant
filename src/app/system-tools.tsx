@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";\nimport { useRouter } from "expo-router";
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import Constants from "expo-constants";
 import * as Speech from "expo-speech";
 import * as FileSystem from "expo-file-system/legacy";
