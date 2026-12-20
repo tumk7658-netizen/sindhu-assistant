@@ -2,6 +2,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import { ENV } from "./env";
 import { sdk } from "./sdk";
 import { chatSchema, transcriptionSchema } from "./sindhu-schemas";
+import { generateImage } from "./imageGeneration";
 
 type RateBucket = { startedAt: number; count: number };
 const rateBuckets = new Map<string, RateBucket>();
@@ -214,4 +215,68 @@ export function registerSindhuRoutes(app: Express) {
       });
     }
   });
+  app.post("/api/sindhu/vision", takeRateLimit, async (req, res) => {
+    if (!(await requireSignedIn(req, res))) return;
+    const imageBase64 = typeof req.body?.imageBase64 === "string" ? req.body.imageBase64 : "";
+    const mimeType = req.body?.mimeType;
+    const question = typeof req.body?.question === "string" ? req.body.question.trim() : "இந்தப் படத்தில் என்ன இருக்கிறது? தமிழில் விளக்கவும்.";
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType) ||
+        imageBase64.length < 100 || imageBase64.length > 9_000_000 ||
+        !question || question.length > 2000) {
+      res.status(400).json({ error: "சரியான படம் மற்றும் கேள்வியை வழங்கவும்." });
+      return;
+    }
+    const config = getLlmConfig();
+    if (!config) {
+      res.status(503).json({ error: "Vision AI சேவை அமைக்கப்படவில்லை." });
+      return;
+    }
+    try {
+      const response = await fetch(apiEndpoint(config.baseUrl, "chat/completions"), {
+        method: "POST",
+        headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(config.model ? { model: config.model } : {}),
+          messages: [
+            { role: "system", content: "You are Sindhu Vision Intelligence. Analyze the supplied image carefully. Answer in natural Tamil, distinguish visible facts from uncertainty, and never invent unreadable text." },
+            { role: "user", content: [
+              { type: "text", text: question },
+              { type: "image_url", image_url: { url: `data:${mimeType};base64,${imageBase64}`, detail: "high" } }
+            ] }
+          ],
+          temperature: 0.2,
+        }),
+        signal: AbortSignal.timeout(60_000),
+      });
+      const payload = await response.json().catch(() => null) as { choices?: Array<{ message?: { content?: string } }> } | null;
+      const answer = payload?.choices?.[0]?.message?.content;
+      if (!response.ok || typeof answer !== "string" || !answer.trim()) {
+        res.status(502).json({ error: "படத்தைப் புரிந்துகொள்ள முடியவில்லை. மீண்டும் முயற்சிக்கவும்." });
+        return;
+      }
+      res.json({ answer: answer.trim() });
+    } catch {
+      res.status(502).json({ error: "Vision AI இணைப்பில் பிழை. மீண்டும் முயற்சிக்கவும்." });
+    }
+  });
+
+  app.post("/api/sindhu/creative/generate-image", takeRateLimit, async (req, res) => {
+    if (!(await requireSignedIn(req, res))) return;
+    const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+    if (!prompt || prompt.length > 4000) {
+      res.status(400).json({ error: "பட உருவாக்கத்திற்கான prompt 1 முதல் 4000 எழுத்துகள் வரை இருக்க வேண்டும்." });
+      return;
+    }
+    try {
+      const result = await generateImage({ prompt });
+      if (!result.url) {
+        res.status(502).json({ error: "உருவாக்கப்பட்ட படம் சேமிக்கப்படவில்லை." });
+        return;
+      }
+      res.json({ imageUrl: result.url });
+    } catch (error) {
+      res.status(502).json({ error: error instanceof Error ? error.message : "பட உருவாக்கம் தோல்வியடைந்தது." });
+    }
+  });
+
 }
