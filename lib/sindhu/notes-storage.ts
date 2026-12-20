@@ -46,10 +46,61 @@ async function preserveUnreadableFile(path: string): Promise<string | null> {
   }
 }
 
+function parseNotes(raw: string): SindhuNote[] {
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed) || !parsed.every(isSindhuNote)) {
+    throw new Error("குறிப்புகள் JSON வடிவம் தவறாக உள்ளது.");
+  }
+  const ids = new Set<string>();
+  for (const note of parsed) {
+    if (ids.has(note.id)) throw new Error("JSON-ல் ஒரே ID பலமுறை உள்ளது.");
+    ids.add(note.id);
+  }
+  return parsed;
+}
+
+async function findValidBackup(path: string): Promise<string | null> {
+  const directory = FileSystem.documentDirectory;
+  if (!directory) return null;
+  const names = await FileSystem.readDirectoryAsync(directory).catch(() => []);
+  const candidates = names
+    .filter((name) => name.startsWith("sindhu-notes.json.backup-") && name.endsWith(".bak"))
+    .sort()
+    .reverse();
+  for (const name of candidates) {
+    const candidate = `${directory}${name}`;
+    try {
+      parseNotes(await FileSystem.readAsStringAsync(candidate));
+      return candidate;
+    } catch {
+      // Ignore invalid backup and continue to the next older backup.
+    }
+  }
+  return null;
+}
+
+async function restoreLatestBackup(path: string): Promise<boolean> {
+  const backup = await findValidBackup(path);
+  if (!backup) return false;
+  const current = await FileSystem.getInfoAsync(path);
+  if (current.exists) {
+    const preserved = await preserveUnreadableFile(path);
+    if (!preserved) return false;
+    await FileSystem.deleteAsync(path);
+  }
+  await FileSystem.copyAsync({ from: backup, to: path });
+  return true;
+}
+
 async function readAllNotes(): Promise<SindhuNote[]> {
   const path = getNotesFilePath();
   const info = await FileSystem.getInfoAsync(path);
-  if (!info.exists) return [];
+  if (!info.exists) {
+    if (await restoreLatestBackup(path)) {
+      return parseNotes(await FileSystem.readAsStringAsync(path));
+    }
+    return [];
+  }
 
   let raw: string;
   try {
@@ -58,41 +109,21 @@ async function readAllNotes(): Promise<SindhuNote[]> {
     throw new Error("குறிப்புகள் கோப்பைப் படிக்க முடியவில்லை. அசல் கோப்பை மாற்றாமல் பாதுகாத்துள்ளேன்.");
   }
 
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
-  } catch {
+    return parseNotes(raw);
+  } catch (error) {
     const backup = await preserveUnreadableFile(path);
+    const restored = await restoreLatestBackup(path);
+    if (restored) {
+      return parseNotes(await FileSystem.readAsStringAsync(path));
+    }
     throw new Error(
       backup
         ? `JSON கோப்பு பழுதடைந்துள்ளது. அசல் கோப்பையும் பாதுகாப்பு நகலையும் வைத்துள்ளேன்: ${backup}`
-        : "JSON கோப்பு பழுதடைந்துள்ளது. பாதுகாப்பு நகல் உருவாக்க முடியவில்லை; அசல் கோப்பை மாற்றாமல் நிறுத்தியுள்ளேன்.",
+        : error instanceof Error ? error.message : "JSON கோப்பு பழுதடைந்துள்ளது. அசல் கோப்பை மாற்றவில்லை.",
     );
   }
 
-  if (!Array.isArray(parsed) || !parsed.every(isSindhuNote)) {
-    const backup = await preserveUnreadableFile(path);
-    throw new Error(
-      backup
-        ? `குறிப்புகள் JSON வடிவம் தவறாக உள்ளது. தரவை மாற்றாமல் பாதுகாப்பு நகல் வைத்துள்ளேன்: ${backup}`
-        : "குறிப்புகள் JSON வடிவம் தவறாக உள்ளது. அசல் கோப்பை மாற்றாமல் நிறுத்தியுள்ளேன்.",
-    );
-  }
-
-  const ids = new Set<string>();
-  for (const note of parsed) {
-    if (ids.has(note.id)) {
-      const backup = await preserveUnreadableFile(path);
-      throw new Error(
-        backup
-          ? `JSON-ல் ஒரே ID பலமுறை உள்ளது. தரவை மாற்றாமல் பாதுகாப்பு நகல் வைத்துள்ளேன்: ${backup}`
-          : "JSON-ல் ஒரே ID பலமுறை உள்ளது. அசல் கோப்பை மாற்றாமல் நிறுத்தியுள்ளேன்.",
-      );
-    }
-    ids.add(note.id);
-  }
-  return parsed;
-}
 
 async function writeAllNotes(notes: SindhuNote[]): Promise<void> {
   const path = getNotesFilePath();
@@ -204,5 +235,47 @@ export async function deleteSindhuNote(id: string): Promise<boolean> {
     if (filtered.length === notes.length) return false;
     await writeAllNotes(filtered);
     return true;
+  });
+}
+
+
+export type SindhuMemoryBackup = { uri: string; name: string; modifiedAt: number; size: number };
+
+export async function listSindhuMemoryBackups(): Promise<SindhuMemoryBackup[]> {
+  const directory = FileSystem.documentDirectory;
+  if (!directory) throw new Error("சாதனத்தின் உள்ளூர் சேமிப்பிடம் கிடைக்கவில்லை.");
+  const names = await FileSystem.readDirectoryAsync(directory);
+  const backups = await Promise.all(names
+    .filter((name) => name.startsWith("sindhu-notes.json.backup-") && name.endsWith(".bak"))
+    .map(async (name) => {
+      const uri = `${directory}${name}`;
+      const info = await FileSystem.getInfoAsync(uri);
+      return { uri, name, modifiedAt: info.modificationTime ?? 0, size: info.size ?? 0 };
+    }));
+  return backups.sort((a, b) => b.modifiedAt - a.modifiedAt);
+}
+
+export async function restoreSindhuMemoryBackup(uri: string): Promise<number> {
+  return withStorageLock(async () => {
+    const notes = parseNotes(await FileSystem.readAsStringAsync(uri));
+    await writeAllNotes(notes);
+    return notes.length;
+  });
+}
+
+export async function exportSindhuMemoryToAndroidFolder(): Promise<string | null> {
+  return withStorageLock(async () => {
+    const notes = await readAllNotes();
+    const saf = FileSystem.StorageAccessFramework;
+    const permission = await saf.requestDirectoryPermissionsAsync();
+    if (!permission.granted) return null;
+    const fileName = `sindhu-memory-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+    const uri = await saf.createFileAsync(permission.directoryUri, fileName, "application/json");
+    await FileSystem.writeAsStringAsync(uri, JSON.stringify({
+      format: "sindhu-memory-export-v1",
+      exportedAt: new Date().toISOString(),
+      notes,
+    }, null, 2));
+    return uri;
   });
 }
