@@ -15,7 +15,7 @@ const rows = [
 ["AI Brain","AI Backend இணைப்பு","API கோடு உள்ளது; சேவைச் சோதனை தேவை"],
 ["Offline Mode","இணையமில்லா செயல்பாடு","உருவாக்கப்படவில்லை"],
 ["Privacy","தனியுரிமை கட்டுப்பாடு","முழுமையில்லை"],
-["Memory","நினைவக மேலாண்மை","Smart Memory இல்லை; Notes மட்டும் உள்ளது"],
+["Memory","நினைவக மேலாண்மை","Smart Memory திரை: சேமிப்பு, திருத்தம், நீக்கம், தேடல், JSON Export, Backup Restore"],
 ["Master Security","Master / Biometric","Native கோடு உள்ளது; சாதனச் சோதனை தேவை"],
 ["Family Access","குடும்ப அனுமதிகள்","Backend கோடு உள்ளது; live சோதனை தேவை"],
 ["Emergency","அவசர உதவி","Protocol உள்ளது; அனுப்பும் இணைப்பு தேவை"],
@@ -27,8 +27,8 @@ const rows = [
 ["Notifications","அறிவிப்பு அமைப்பு","Permission உள்ளது; Settings இணைப்பு தேவை"],
 ["Permissions","மைக் / கேமரா / Location","பகுதி இணைப்பு; முழு கட்டுப்பாடு தேவை"],
 ["Appearance","Light / Dark Theme","System Theme மட்டும்; மாற்று அமைப்பு தேவை"],
-["Storage","சேமிப்பு பயன்பாடு","திரை உருவாக்கப்படவில்லை"],
-["Backup & Restore","காப்பு / மீட்டமைப்பு","உருவாக்கப்படவில்லை"],
+["Storage","சேமிப்பு பயன்பாடு","Smart Memory திரையில் உள்ளூர் JSON நிலை மற்றும் Backup பட்டியல்"],
+["Backup & Restore","காப்பு / மீட்டமைப்பு","ஒவ்வொரு மாற்றத்துக்கும் முன் Backup; பழுதில் தானியங்கி Restore"],
 ["About SINDHU","Version / தகவல்","திரை உருவாக்கப்படவில்லை"],
 ["Diagnostics","சிஸ்டம் சோதனை","ஒருங்கிணைந்த சோதனை உருவாக்கப்படவில்லை"]
 ] as const;
@@ -48,6 +48,7 @@ export default function SettingsScreen() {
  <Text style={s.note}>இங்கு சேமிக்கும் மொழி / குரல் விருப்பங்களை Assistant முழுவதும் பயன்படுத்தும் இணைப்பு இன்னும் செய்யப்பட வேண்டும். Emergency Phrase toggle விருப்பத்தை மட்டும் சேமிக்கிறது; அவசரச் செய்தி தானாக அனுப்பாது.</Text>
  <Text style={s.label}>Theme விருப்பம்</Text><View style={s.pills}>{(["system","light","dark"] as const).map(v=><Text key={v} onPress={()=>void update({theme:v})} style={[s.pill,prefs.theme===v&&s.selected]}>{v.toUpperCase()}</Text>)}</View></View>
  <View style={s.card}><Text style={s.heading}>System Diagnostics</Text>{checks.map(([name,value])=><View key={name} style={s.statusLine}><Text style={s.label}>{name}</Text><Text style={s.value}>{value}</Text></View>)}<Text style={s.note}>இவை module பதிவு / அமைப்பு நிலை மட்டுமே. உண்மையான மைக், GPS, AI, பாதுகாப்பு, APK செயல்பாட்டைச் சாதனத்தில் தனியாகச் சோதிக்க வேண்டும்.</Text></View>
+ <View style={s.card}><Text style={s.heading}>Smart Memory Management</Text><Text style={s.note}>சேமித்த நினைவுகளைப் பார்க்கவும், திருத்தவும், நீக்கவும், தேடவும்; JSON கோப்பாக Export செய்து Backup-ஐ மீட்டமைக்கவும்.</Text><Pressable onPress={()=>router.push("/memory")} style={{backgroundColor:"#7655E9",padding:13,borderRadius:12,alignItems:"center",marginTop:12}}><Text style={{color:"#FFFFFF",fontWeight:"800"}}>Smart Memory-ஐ திற</Text></Pressable></View>
  <View style={s.card}><Text style={s.heading}>Voice Assistant Test</Text><Text style={s.note}>மைக், தமிழ் பேச்சு அடையாளம், AI பதில் மற்றும் குரல் வெளியீட்டைச் சோதிக்கவும்.</Text><Pressable onPress={()=>router.push("/voice-diagnostics")} style={{backgroundColor:"#7655E9",padding:13,borderRadius:12,alignItems:"center",marginTop:12}}><Text style={{color:"#FFFFFF",fontWeight:"800"}}>குரல் சோதனையைத் திற</Text></Pressable></View>
  <View style={s.card}><Text style={s.heading}>23 வசதிகளின் ஆய்வு நிலை</Text>{rows.map(([name,desc,state],i)=><View key={name} style={s.row}><Text style={s.num}>{i+1}.</Text><View style={{flex:1}}><Text style={s.rowTitle}>{name} — {desc}</Text><Text style={s.note}>{state}</Text></View></View>)}</View>
  <Text style={s.footer}>SINDHU EA • SETTINGS</Text></ScrollView>;
