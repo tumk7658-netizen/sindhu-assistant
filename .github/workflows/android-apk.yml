@@ -196,8 +196,18 @@ jobs:
           disable-linux-hw-accel: false
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -camera-back none -no-snapshot -wipe-data
           script: |
-            APK="$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
-            test -n "$APK"
+            echo "Workspace: $GITHUB_WORKSPACE"
+            echo "Current directory: $PWD"
+            APK_DIR="$GITHUB_WORKSPACE/android/app/build/outputs/apk"
+            echo "Searching for release APK under: $APK_DIR"
+            find "$APK_DIR" -type f -name '*.apk' -print
+            APK="$(find "$APK_DIR" -type f -path '*/release/*.apk' -print -quit)"
+            if [ -z "$APK" ] || [ ! -s "$APK" ]; then
+              echo "ERROR: Release APK not found. Build output tree:"
+              find "$GITHUB_WORKSPACE/android/app/build/outputs" -maxdepth 6 -type f -print 2>/dev/null || true
+              exit 1
+            fi
+            echo "Installing APK: $APK"
             adb wait-for-device
             adb shell getprop sys.boot_completed | grep -q 1
             adb install -r "$APK"
