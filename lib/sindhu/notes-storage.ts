@@ -8,7 +8,7 @@ export type SindhuNote = {
   updatedAt: number;
 };
 
-const MAX_NOTE_TEXT_LENGTH = 20_000;
+// Android-private JSON storage with pre-write backups and validated recovery.\nconst MAX_NOTE_TEXT_LENGTH = 20_000;
 let storageQueue: Promise<void> = Promise.resolve();
 
 function withStorageLock<T>(operation: () => Promise<T>): Promise<T> {
