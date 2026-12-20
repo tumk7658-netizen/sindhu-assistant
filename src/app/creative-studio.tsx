@@ -1,40 +1,62 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiCall } from "@/lib/_core/api";
+import { getSessionToken } from "@/lib/_core/auth";
 import { getApiBaseUrl } from "@/constants/oauth";
 
+type Saved = { id: string; prompt: string; imageUrl: string; createdAt: string };
+
 export default function CreativeStudioScreen() {
-  const [prompt,setPrompt]=useState("");
-  const [imageUrl,setImageUrl]=useState("");
-  const [busy,setBusy]=useState(false);
-  const generate=async()=>{
-    if(!prompt.trim()) { Alert.alert("Creative Studio","படத்திற்கான விளக்கத்தை எழுதவும்."); return; }
-    if(busy)return;
-    setBusy(true); setImageUrl("");
+  const [prompt, setPrompt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<Saved[]>([]);
+  const [token, setToken] = useState<string | null>(null);
+  const base = getApiBaseUrl().replace(/\/$/, "");
+
+  const refresh = useCallback(async () => {
     try {
-      const result=await apiCall<{imageUrl:string}>("/api/sindhu/creative/generate-image",{method:"POST",body:JSON.stringify({prompt:prompt.trim()})});
-      if(!result.imageUrl)throw new Error("பட URL கிடைக்கவில்லை.");
-      const base = getApiBaseUrl().replace(/\/$/, "");
-      setImageUrl(result.imageUrl.startsWith("http") ? result.imageUrl : base + result.imageUrl);
-    } catch(e) { Alert.alert("பட உருவாக்கப் பிழை",e instanceof Error?e.message:"மீண்டும் முயற்சிக்கவும்."); }
-    finally {setBusy(false);}
+      setToken(await getSessionToken());
+      const r = await apiCall<{ images: Saved[] }>("/api/sindhu/creative/images");
+      setSaved(r.images);
+    } catch (e) { Alert.alert("Creative Studio", e instanceof Error ? e.message : "சேமித்த படங்களைப் படிக்க முடியவில்லை."); }
+  }, []);
+  useEffect(() => { void Promise.resolve().then(refresh); }, [refresh]);
+
+  const generate = async () => {
+    if (!prompt.trim()) { Alert.alert("Creative Studio", "படத்திற்கான விளக்கத்தை எழுதவும்."); return; }
+    if (busy) return;
+    setBusy(true);
+    try {
+      await apiCall<Saved>("/api/sindhu/creative/generate-image", { method: "POST", body: JSON.stringify({ prompt: prompt.trim() }) });
+      setPrompt("");
+      await refresh();
+    } catch (e) { Alert.alert("பட உருவாக்கப் பிழை", e instanceof Error ? e.message : "மீண்டும் முயற்சிக்கவும்."); }
+    finally { setBusy(false); }
   };
+  const remove = (item: Saved) => Alert.alert("படம் நீக்கம்", "இந்தப் படத்தை நீக்கவா?", [
+    { text: "வேண்டாம்", style: "cancel" },
+    { text: "நீக்கு", style: "destructive", onPress: async () => {
+      try { await apiCall("/api/sindhu/creative/images/" + item.id, { method: "DELETE" }); await refresh(); }
+      catch (e) { Alert.alert("பிழை", e instanceof Error ? e.message : "நீக்க முடியவில்லை."); }
+    } },
+  ]);
+
   return <ScrollView contentContainerStyle={s.page}>
     <Text style={s.title}>Creative Studio</Text>
-    <Text style={s.sub}>AI Image Generation · Private server connection · Automatic result saving</Text>
+    <Text style={s.sub}>AI Image Generation · உங்கள் கணக்கில் தனிப்பட்ட சேமிப்பு</Text>
     <View style={s.card}>
       <Text style={s.label}>எந்தப் படம் உருவாக்க வேண்டும்?</Text>
-      <TextInput value={prompt} onChangeText={setPrompt} multiline maxLength={4000} placeholder="உங்கள் படத்தின் விவரத்தை எழுதுங்கள்..." style={s.input}/>
-      <Pressable disabled={busy} onPress={()=>void generate()} style={[s.button,busy&&{opacity:.5}]}>
-        {busy?<ActivityIndicator color="#FFF"/>:<Text style={s.buttonText}>படம் உருவாக்கு</Text>}
+      <TextInput value={prompt} onChangeText={setPrompt} multiline maxLength={4000} placeholder="உங்கள் படத்தின் விவரத்தை எழுதுங்கள்..." style={s.input} />
+      <Pressable disabled={busy} onPress={() => void generate()} style={[s.button, busy && { opacity: 0.5 }]}>
+        {busy ? <ActivityIndicator color="#FFF" /> : <Text style={s.buttonText}>படம் உருவாக்கு</Text>}
       </Pressable>
     </View>
-    {imageUrl?<View style={s.card}>
-      <Text style={s.label}>உருவாக்கப்பட்ட படம் · சேமிக்கப்பட்டது</Text>
-      <Image source={{uri:imageUrl}} resizeMode="contain" style={s.image}/>
-      <Pressable onPress={()=>Alert.alert("சேமிப்பு","படம் Private Storage-ல் சேமிக்கப்பட்டுள்ளது. அதன் URL கீழே உள்ளது.")}><Text style={s.link}>சேமிப்பு விவரம்</Text></Pressable>
-      <Text selectable style={s.url}>{imageUrl}</Text>
-    </View>:null}
+    <Text style={s.label}>சேமிக்கப்பட்ட படங்கள் ({saved.length})</Text>
+    {saved.map(item => <View key={item.id} style={s.card}>
+      <Image source={{ uri: base + item.imageUrl, headers: token ? { Authorization: "Bearer " + token } : undefined }} resizeMode="contain" style={s.image} />
+      <Text style={s.url} numberOfLines={3}>{item.prompt}</Text>
+      <Pressable onPress={() => remove(item)}><Text style={s.link}>நீக்கு</Text></Pressable>
+    </View>)}
   </ScrollView>;
 }
-const s=StyleSheet.create({page:{padding:18,paddingBottom:40,backgroundColor:"#F8F6FF",flexGrow:1},title:{fontSize:25,fontWeight:"800",color:"#201A3B"},sub:{color:"#655B83",marginTop:6,marginBottom:18},card:{backgroundColor:"#FFF",borderRadius:18,padding:16,marginBottom:14},label:{fontWeight:"800",color:"#30264F",marginBottom:10},input:{borderWidth:1,borderColor:"#DED8EF",borderRadius:12,padding:13,minHeight:120,textAlignVertical:"top",color:"#201A3B"},button:{marginTop:14,backgroundColor:"#7655E9",borderRadius:12,padding:15,alignItems:"center"},buttonText:{color:"#FFF",fontWeight:"800"},image:{width:"100%",height:330,backgroundColor:"#F3F0FA",borderRadius:12},link:{color:"#6043C6",fontWeight:"800",marginTop:12},url:{fontSize:11,color:"#655B83",marginTop:8}});
+const s = StyleSheet.create({ page: { padding: 18, paddingBottom: 40, backgroundColor: "#F8F6FF", flexGrow: 1 }, title: { fontSize: 25, fontWeight: "800", color: "#201A3B" }, sub: { color: "#655B83", marginTop: 6, marginBottom: 18 }, card: { backgroundColor: "#FFF", borderRadius: 18, padding: 16, marginBottom: 14 }, label: { fontWeight: "800", color: "#30264F", marginBottom: 10 }, input: { borderWidth: 1, borderColor: "#DED8EF", borderRadius: 12, padding: 13, minHeight: 120, textAlignVertical: "top", color: "#201A3B" }, button: { marginTop: 14, backgroundColor: "#7655E9", borderRadius: 12, padding: 15, alignItems: "center" }, buttonText: { color: "#FFF", fontWeight: "800" }, image: { width: "100%", height: 330, backgroundColor: "#F3F0FA", borderRadius: 12 }, link: { color: "#B42318", fontWeight: "800", marginTop: 12 }, url: { fontSize: 12, color: "#655B83", marginTop: 8 } });

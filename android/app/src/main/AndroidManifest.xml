@@ -41,11 +41,6 @@
       </intent-filter>
     </activity>
 
-        <service
-            android:name="com.sindhuassistantv1.sindhuassistant.nativebridge.SindhuLocationForegroundService"
-            android:exported="false"
-            android:foregroundServiceType="location" />
-
     </application>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 </manifest>

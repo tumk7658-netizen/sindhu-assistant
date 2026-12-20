@@ -132,6 +132,17 @@ export default function HomeScreen() {
             <Text style={styles.tagline}>உங்கள் அன்பான AI துணை</Text>
           </View>
 
+          <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:14}}>
+            {([
+              ["Tasks","/personal-manager"],["Vision","/vision-intelligence"],["Creative","/creative-studio"],
+              ["Memory","/memory"],["குரல் சோதனை","/voice-diagnostics"],["கணக்கு","/account"],["அமைப்புகள்","/settings"],
+            ] as const).map(([label,href]) => (
+              <Pressable key={href} onPress={() => router.push(href)} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:12,backgroundColor:"#EEE8FF"}}>
+                <Text style={{color:purple,fontWeight:"800"}}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+
           <View style={styles.messageBox}>
             <Text style={styles.messageTitle}>சிந்து உரையாடல்</Text>
             {assistant.messages.slice(-6).map((item) => (

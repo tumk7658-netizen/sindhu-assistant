@@ -1,4 +1,5 @@
 import * as FileSystem from "expo-file-system/legacy";
+import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 
 export type SindhuPersonalTask = {
@@ -115,9 +116,15 @@ async function scheduleTaskReminder(title: string, description: string, dueAt: n
   const current = await Notifications.getPermissionsAsync();
   const permission = current.granted ? current : await Notifications.requestPermissionsAsync();
   if (!permission.granted) throw new Error("Reminder அனுப்ப Notification அனுமதி தேவை.");
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync("sindhu-reminders", {
+      name: "Sindhu reminders",
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+  }
   return Notifications.scheduleNotificationAsync({
     content: { title: "சிந்து நினைவூட்டல்: " + title, body: description, sound: true, data: { source: "personal-manager" } },
-    trigger: new Date(dueAt),
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(dueAt), channelId: "sindhu-reminders" },
   });
 }
 export async function updatePersonalTaskStatus(id: string, status: SindhuPersonalTask["status"]): Promise<void> {

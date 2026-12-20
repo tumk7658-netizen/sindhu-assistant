@@ -22,7 +22,7 @@ export default function AccountScreen() {
     }
   };
 
-  useEffect(() => { void checkSession(); }, []);
+  useEffect(() => { void Promise.resolve().then(checkSession); }, []);
 
   const run = async (action: "login" | "register") => {
     if (!email.trim() || password.length < 10) {

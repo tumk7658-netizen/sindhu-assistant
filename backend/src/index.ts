@@ -9,6 +9,7 @@ import { pool } from "./db.js";
 import { authRouter } from "./auth.js";
 import { portalRouter } from "./portal.js";
 import { oauthRouter } from "./oauth.js";
+import { mediaRouter } from "./media.js";
 import { aiRouter } from "./ai.js";
 
 const app = express();
@@ -22,6 +23,9 @@ app.use(cors({
   methods: ["GET", "POST"],
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
+// Media endpoints carry base64 images/audio; everything else keeps the small default limit.
+const mediaJson = express.json({ limit: "26mb" });
+app.use(["/api/sindhu/vision", "/api/sindhu/transcribe"], mediaJson);
 app.use(express.json({ limit: "32kb" }));
 app.use("/api/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/sindhu", rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false }));
@@ -43,6 +47,7 @@ app.get("/health", async (_req, res) => {
 });
 app.use("/api/auth", authRouter);
 app.use("/api/sindhu", aiRouter);
+app.use("/api/sindhu", mediaRouter);
 app.use("/portal", portalRouter);
 app.use("/oauth", oauthRouter);
 app.use((_req, res) => res.status(404).json({ error: "Not found" }));

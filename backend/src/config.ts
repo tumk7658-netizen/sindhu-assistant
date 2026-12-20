@@ -13,7 +13,11 @@ const schema = z.object({
   AI_BASE_URL: z.string().url().optional().or(z.literal("")),
   AI_API_KEY: z.string().optional().default(""),
   AI_MODEL: z.string().optional().default(""),
-  AI_STT_MODEL: z.string().optional().default("whisper-1")
+  AI_STT_MODEL: z.string().optional().default("whisper-1"),
+  // Optional: image-generation model (OpenAI-compatible /images/generations). Creative Studio is disabled without it.
+  AI_IMAGE_MODEL: z.string().optional().default(""),
+  // Optional: email of the owner account. Without it nobody is treated as owner (fail closed).
+  OWNER_EMAIL: z.string().optional().default("")
 });
 
 const parsed = schema.safeParse(process.env);
