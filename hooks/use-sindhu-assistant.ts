@@ -447,7 +447,7 @@ const travelSessionStartedAt = useRef(0);
       }
       return null;
     },
-    [appendMessage, emergencyPhrase, emergencyPhraseEnabled, language, speak, travelTracking, travelStatusText, travelUpdate],
+    [appendMessage, emergencyPhrase, emergencyPhraseEnabled, language, offlineMode, shareConversationContext, speak, travelTracking, travelStatusText, travelUpdate],
   );
 
   const startRecording = useCallback(
