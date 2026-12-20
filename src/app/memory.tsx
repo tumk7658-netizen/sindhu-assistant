@@ -52,7 +52,7 @@ export default function MemoryScreen() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
   const visibleNotes = useMemo(() => {
     if (!query.trim()) return notes;
