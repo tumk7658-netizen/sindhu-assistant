@@ -1,5 +1,7 @@
-import React from 'react';\nimport { useRouter } from 'expo-router';\nimport { Pressable } from 'react-native';
+import React from 'react';
+import { useRouter } from 'expo-router';
 import {
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
