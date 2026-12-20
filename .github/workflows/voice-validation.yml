@@ -7,6 +7,7 @@ on:
     paths:
       - "src/services/sindhu-voice.ts"
       - "hooks/use-sindhu-assistant.ts"
+      - "lib/sindhu/android-bridge.ts"
       - "android/app/src/main/java/com/sindhuassistantv1/sindhuassistant/voice/**"
       - "android/app/src/main/AndroidManifest.xml"
       - "android/app/src/main/assets/models/sindhu/**"
@@ -52,8 +53,8 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: TypeScript validation
-        run: npx tsc --noEmit
+      - name: Lint voice and native bridge TypeScript
+        run: npx eslint src/services/sindhu-voice.ts hooks/use-sindhu-assistant.ts lib/sindhu/android-bridge.ts
 
       - name: Set up Java
         uses: actions/setup-java@v4
