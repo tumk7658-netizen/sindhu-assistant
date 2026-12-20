@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiCall } from "@/lib/_core/api";
+import { getApiBaseUrl } from "@/constants/oauth";
 
 export default function CreativeStudioScreen() {
   const [prompt,setPrompt]=useState("");
@@ -13,7 +14,8 @@ export default function CreativeStudioScreen() {
     try {
       const result=await apiCall<{imageUrl:string}>("/api/sindhu/creative/generate-image",{method:"POST",body:JSON.stringify({prompt:prompt.trim()})});
       if(!result.imageUrl)throw new Error("பட URL கிடைக்கவில்லை.");
-      setImageUrl(result.imageUrl);
+      const base = getApiBaseUrl().replace(/\\/$/, "");
+      setImageUrl(result.imageUrl.startsWith("http") ? result.imageUrl : base + result.imageUrl);
     } catch(e) { Alert.alert("பட உருவாக்கப் பிழை",e instanceof Error?e.message:"மீண்டும் முயற்சிக்கவும்."); }
     finally {setBusy(false);}
   };
