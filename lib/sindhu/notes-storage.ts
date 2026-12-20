@@ -169,8 +169,8 @@ export async function retrieveSindhuNotes(query: string, limit = 5): Promise<Sin
   return withStorageLock(async () => {
     const notes = await readAllNotes();
     return notes.map((note) => {
-      const title = note.title.toLocaleLowerCase();
-      const body = note.content.toLocaleLowerCase();
+      const title = note.title.normalize("NFKC").toLocaleLowerCase();
+      const body = note.content.normalize("NFKC").toLocaleLowerCase();
       const score = terms.reduce((total, term) =>
         total + (title.includes(term) ? 4 : 0) + (body.includes(term) ? 1 : 0), 0);
       return { note, score };
