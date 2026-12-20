@@ -20,7 +20,7 @@ export type SindhuCommand =
   | { kind: "browser-open"; url: string }
   | { kind: "notes-create"; title: string; content: string }
   | { kind: "notes-read" }
-  | { kind: "notes-update"; id: string; content: string }
+  | { kind: "notes-update"; id: string; content: string; title?: string }
   | { kind: "notes-delete"; id: string }
   | { kind: "assistant-question"; text: string };
 
