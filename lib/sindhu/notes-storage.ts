@@ -79,13 +79,15 @@ async function findValidBackup(path: string): Promise<string | null> {
   return null;
 }
 
-async function restoreLatestBackup(path: string): Promise<boolean> {
+async function restoreLatestBackup(path: string, preserveCurrent = true): Promise<boolean> {
   const backup = await findValidBackup(path);
   if (!backup) return false;
   const current = await FileSystem.getInfoAsync(path);
   if (current.exists) {
-    const preserved = await preserveUnreadableFile(path);
-    if (!preserved) return false;
+    if (preserveCurrent) {
+      const preserved = await preserveUnreadableFile(path);
+      if (!preserved) return false;
+    }
     await FileSystem.deleteAsync(path);
   }
   await FileSystem.copyAsync({ from: backup, to: path });
@@ -113,7 +115,7 @@ async function readAllNotes(): Promise<SindhuNote[]> {
     return parseNotes(raw);
   } catch (error) {
     const backup = await preserveUnreadableFile(path);
-    const restored = await restoreLatestBackup(path);
+    const restored = await restoreLatestBackup(path, false);
     if (restored) {
       return parseNotes(await FileSystem.readAsStringAsync(path));
     }
