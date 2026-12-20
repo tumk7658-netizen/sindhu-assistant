@@ -16,6 +16,23 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true
+      - name: Verify Android voice model assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          model="android/app/src/main/assets/models/sindhu/dolphin/model.int8.onnx"
+          test -f "$model" || { echo "::error::Tamil ASR model is missing"; exit 1; }
+          bytes=$(wc -c < "$model")
+          if [ "$bytes" -lt 100000000 ]; then
+            echo "::error::Tamil ASR model is only ${bytes} bytes; Git LFS pointer may have been checked out instead of the model."
+            head -c 160 "$model" || true
+            exit 1
+          fi
+          if head -c 64 "$model" | grep -q "git-lfs.github.com/spec"; then
+            echo "::error::Tamil ASR model is an unresolved Git LFS pointer."
+            exit 1
+          fi
+          echo "Tamil ASR model verified: ${bytes} bytes"
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
