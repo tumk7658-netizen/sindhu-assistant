@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - master
+      - feat/xasi-integration-fixes-20261220
   workflow_dispatch:
 permissions:
   contents: read
