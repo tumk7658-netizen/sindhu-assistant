@@ -14,7 +14,7 @@ export default function CreativeStudioScreen() {
     try {
       const result=await apiCall<{imageUrl:string}>("/api/sindhu/creative/generate-image",{method:"POST",body:JSON.stringify({prompt:prompt.trim()})});
       if(!result.imageUrl)throw new Error("பட URL கிடைக்கவில்லை.");
-      const base = getApiBaseUrl().replace(/\\/$/, "");
+      const base = getApiBaseUrl().replace(/\/$/, "");
       setImageUrl(result.imageUrl.startsWith("http") ? result.imageUrl : base + result.imageUrl);
     } catch(e) { Alert.alert("பட உருவாக்கப் பிழை",e instanceof Error?e.message:"மீண்டும் முயற்சிக்கவும்."); }
     finally {setBusy(false);}
