@@ -102,8 +102,13 @@ export async function createPersonalTask(input: {
       title, description, status: "PENDING", dueAt, reminderId,
       createdAt: now, updatedAt: now,
     };
-    await writeTasks([...tasks, task]);
-    return task;
+    try {
+      await writeTasks([...tasks, task]);
+      return task;
+    } catch (error) {
+      if (reminderId) await Notifications.cancelScheduledNotificationAsync(reminderId).catch(() => undefined);
+      throw error;
+    }
   });
 }
 async function scheduleTaskReminder(title: string, description: string, dueAt: number): Promise<string> {
