@@ -12,6 +12,8 @@ type Check = { name: string; status: string };
 const apiBase = getApiBaseUrl().replace(/\/$/, "");
 
 export default function SystemToolsScreen() {
+  const router = useRouter();
+  const assistant = useSindhuAssistant();
   const [checks, setChecks] = useState<Check[]>([]);
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
