@@ -65,7 +65,7 @@ export default function TabLayout() {
       try {
         const saved = JSON.parse(raw) as { theme?: unknown };
         Appearance.setColorScheme(saved.theme === "dark" || saved.theme === "light" ? saved.theme : undefined);
-      } catch { Appearance.setColorScheme(undefined); }
+      } catch { Appearance.setColorScheme("unspecified"); }
     }).catch(() => undefined);
     return () => { active = false; };
   }, []);
