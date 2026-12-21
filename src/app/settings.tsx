@@ -37,7 +37,7 @@ export default function SettingsScreen() {
  const router = useRouter();
  const [prefs,setPrefs]=useState<Preferences>(DEFAULTS);
  const [loaded,setLoaded]=useState(false);
- useEffect(()=>{let active=true; SecureStore.getItemAsync(KEY).then(raw=>{if(!active)return;if(raw){try{const saved={...DEFAULTS,...JSON.parse(raw)};setPrefs(saved);Appearance.setColorScheme(saved.theme);}catch{setPrefs(DEFAULTS);Appearance.setColorScheme(undefined);}}else{Appearance.setColorScheme(undefined);}setLoaded(true);}).catch(()=>setLoaded(true));return()=>{active=false;};},[]);
+ useEffect(()=>{let active=true; SecureStore.getItemAsync(KEY).then(raw=>{if(!active)return;if(raw){try{const saved={...DEFAULTS,...JSON.parse(raw)};setPrefs(saved);Appearance.setColorScheme(saved.theme);}catch{setPrefs(DEFAULTS);Appearance.setColorScheme("unspecified");}}else{Appearance.setColorScheme("unspecified");}setLoaded(true);}).catch(()=>setLoaded(true));return()=>{active=false;};},[]);
  const update=async(patch:Partial<Preferences>)=>{const next={...prefs,...patch};setPrefs(next);Appearance.setColorScheme(next.theme);try{await SecureStore.setItemAsync(KEY,JSON.stringify(next));}catch{Alert.alert("சிந்து","அமைப்புகளைச் சேமிக்க முடியவில்லை.");}};
  const checks=[["Android Native",Platform.OS==="android"?"Android சூழல்":"Android சாதனம் தேவை"],["Voice Module",NativeModules.SindhuVoice?"Native module பதிவு உள்ளது":"Native module கிடைக்கவில்லை"],["Biometric Module",NativeModules.SindhuBiometricModule?"Module பதிவு உள்ளது":"Module கிடைக்கவில்லை"],["Device Module",NativeModules.SindhuDeviceModule?"Module பதிவு உள்ளது":"Module கிடைக்கவில்லை"],["Preferences",loaded?"ஏற்றப்பட்டது":"ஏற்றப்படுகிறது"]] as const;
  return <ScrollView style={s.page} contentContainerStyle={s.content}>
