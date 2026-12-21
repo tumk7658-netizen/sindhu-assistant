@@ -53,6 +53,8 @@ jobs:
         run: sdkmanager --channel=3 "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Install backend dependencies
+        run: npm install --prefix backend --no-audit --no-fund
       - name: TypeScript validation
         run: npx tsc --noEmit
       - name: Expo lint
