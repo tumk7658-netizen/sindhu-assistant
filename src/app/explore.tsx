@@ -69,6 +69,18 @@ const sections = [
 ];
 
 export default function ExploreScreen() {
+  const router = useRouter();
+  const routes: Record<string, string> = {
+    'குரல் நுண்ணறிவு': '/voice-diagnostics',
+    'Smart Memory': '/memory',
+    'Personal Manager': '/personal-manager',
+    'Vision Intelligence': '/vision-intelligence',
+    'Creative Studio': '/creative-studio',
+    'Research Intelligence': '/system-tools',
+    'Document Intelligence': '/system-tools',
+    'Emergency Assistant': '/system-tools',
+    'Device Control': '/system-tools',
+  };
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" />
