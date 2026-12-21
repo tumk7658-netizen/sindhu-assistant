@@ -64,8 +64,8 @@ export default function TabLayout() {
       if (!active || !raw) return;
       try {
         const saved = JSON.parse(raw) as { theme?: unknown };
-        Appearance.setColorScheme(saved.theme === "dark" || saved.theme === "light" ? saved.theme : null);
-      } catch { Appearance.setColorScheme(null); }
+        Appearance.setColorScheme(saved.theme === "dark" || saved.theme === "light" ? saved.theme : "system");
+      } catch { Appearance.setColorScheme("system"); }
     }).catch(() => undefined);
     return () => { active = false; };
   }, []);
