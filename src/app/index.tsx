@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
 import * as Speech from 'expo-speech';
 import {
   Alert, KeyboardAvoidingView, Platform, Pressable,
@@ -17,6 +18,7 @@ import { parseSindhuTamilProtocolIntent } from '@/lib/sindhu/tamil-protocol-inte
 const purple = '#7655E9';
 
 export default function HomeScreen() {
+  const router = useRouter();
   const assistant = useSindhuAssistant();
   const submitText = assistant.submitText;
   const accessProfile = useSindhuAccessProfile();
@@ -109,6 +111,7 @@ export default function HomeScreen() {
             <Text style={styles.brand}>சிந்து</Text>
             <Text style={styles.brandSub}>EA ASSISTANT</Text>
           </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="கணக்கு உள்நுழைவு" onPress={() => router.push('/account')} style={{marginRight:12,paddingHorizontal:12,paddingVertical:9,borderRadius:12,backgroundColor:'#EEE8FF'}}><Text style={{color:purple,fontWeight:'800'}}>Login</Text></Pressable>
           <View style={styles.status}>
             <View style={styles.dot}/>
             <Text style={styles.statusText}>தயார்</Text>
