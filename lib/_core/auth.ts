@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import { getApiBaseUrl } from "@/constants/oauth";
 import { SESSION_TOKEN_KEY, USER_INFO_KEY } from "@/constants/oauth";
 
 export type User = {
@@ -122,4 +123,52 @@ export async function clearUserInfo(): Promise<void> {
   } catch {
     console.error("[Auth] Failed to clear user info");
   }
+}
+
+
+export type XasiAccount = { id: string; email: string };
+export type XasiSession = { accessToken: string; refreshToken: string; expiresIn: number; user: XasiAccount };
+const XASI_REFRESH_TOKEN_KEY = "xasi_refresh_token";
+
+async function xasiAuthRequest(path: string, email: string, password: string): Promise<XasiSession> {
+  const baseUrl = getApiBaseUrl();
+  if (!baseUrl) throw new Error("சர்வர் முகவரி அமைக்கப்படவில்லை. API URL அமைப்பைச் சரிபார்க்கவும்.");
+  const response = await fetch(baseUrl + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+  });
+  const payload = await response.json() as XasiSession & { error?: string };
+  if (!response.ok) throw new Error(payload.error || "Login தோல்வி (" + response.status + ")");
+  await SecureStore.setItemAsync(SESSION_TOKEN_KEY, payload.accessToken);
+  await SecureStore.setItemAsync(XASI_REFRESH_TOKEN_KEY, payload.refreshToken);
+  await SecureStore.setItemAsync(USER_INFO_KEY, JSON.stringify(payload.user));
+  return payload;
+}
+export const xasiRegister = (email: string, password: string) => xasiAuthRequest("/api/auth/register", email, password);
+export const xasiLogin = (email: string, password: string) => xasiAuthRequest("/api/auth/login", email, password);
+
+export async function xasiGetMe(): Promise<XasiAccount> {
+  const token = await getSessionToken();
+  if (!token) throw new Error("முதலில் Login செய்யவும்.");
+  const response = await fetch(getApiBaseUrl() + "/api/auth/me", { headers: { Authorization: "Bearer " + token } });
+  const payload = await response.json() as { user?: XasiAccount; error?: string };
+  if (!response.ok || !payload.user) throw new Error(payload.error || "Session சரிபார்ப்பு தோல்வி.");
+  return payload.user;
+}
+export async function xasiRefreshSession(): Promise<void> {
+  const refreshToken = await SecureStore.getItemAsync(XASI_REFRESH_TOKEN_KEY);
+  if (!refreshToken) throw new Error("Refresh session இல்லை. மீண்டும் Login செய்யவும்.");
+  const response = await fetch(getApiBaseUrl() + "/api/auth/refresh", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({refreshToken}) });
+  const payload = await response.json() as XasiSession & {error?:string};
+  if (!response.ok) throw new Error(payload.error || "Session refresh தோல்வி.");
+  await SecureStore.setItemAsync(SESSION_TOKEN_KEY,payload.accessToken);
+  await SecureStore.setItemAsync(XASI_REFRESH_TOKEN_KEY,payload.refreshToken);
+}
+export async function xasiLogout(): Promise<void> {
+  const refreshToken = await SecureStore.getItemAsync(XASI_REFRESH_TOKEN_KEY);
+  if (refreshToken) await fetch(getApiBaseUrl()+"/api/auth/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken})});
+  await SecureStore.deleteItemAsync(SESSION_TOKEN_KEY);
+  await SecureStore.deleteItemAsync(XASI_REFRESH_TOKEN_KEY);
+  await SecureStore.deleteItemAsync(USER_INFO_KEY);
 }
