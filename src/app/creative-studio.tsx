@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useRouter } from "expo-router";
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { apiCall } from "@/lib/_core/api";
 import { getSessionToken } from "@/lib/_core/auth";
@@ -7,22 +8,40 @@ import { getApiBaseUrl } from "@/constants/oauth";
 type Saved = { id: string; prompt: string; imageUrl: string; createdAt: string };
 
 export default function CreativeStudioScreen() {
+  const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [token, setToken] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
   const base = getApiBaseUrl().replace(/\/$/, "");
 
   const refresh = useCallback(async () => {
     try {
-      setToken(await getSessionToken());
+      const currentToken = await getSessionToken();
+      setToken(currentToken);
+      if (!currentToken) {
+        setAuthRequired(true);
+        setSaved([]);
+        return;
+      }
       const r = await apiCall<{ images: Saved[] }>("/api/sindhu/creative/images");
+      setAuthRequired(false);
       setSaved(r.images);
-    } catch (e) { Alert.alert("Creative Studio", e instanceof Error ? e.message : "சேமித்த படங்களைப் படிக்க முடியவில்லை."); }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "சேமித்த படங்களைப் படிக்க முடியவில்லை.";
+      if (/sign in|not authenticated|session expired|unauthori[sz]ed/i.test(message)) {
+        setAuthRequired(true);
+        setSaved([]);
+        return;
+      }
+      Alert.alert("Creative Studio", message);
+    }
   }, []);
   useEffect(() => { void Promise.resolve().then(refresh); }, [refresh]);
 
   const generate = async () => {
+    if (authRequired || !token) { router.push("/account"); return; }
     if (!prompt.trim()) { Alert.alert("Creative Studio", "படத்திற்கான விளக்கத்தை எழுதவும்."); return; }
     if (busy) return;
     setBusy(true);
@@ -30,7 +49,15 @@ export default function CreativeStudioScreen() {
       await apiCall<Saved>("/api/sindhu/creative/generate-image", { method: "POST", body: JSON.stringify({ prompt: prompt.trim() }) });
       setPrompt("");
       await refresh();
-    } catch (e) { Alert.alert("பட உருவாக்கப் பிழை", e instanceof Error ? e.message : "மீண்டும் முயற்சிக்கவும்."); }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "மீண்டும் முயற்சிக்கவும்.";
+      if (/sign in|not authenticated|session expired|unauthori[sz]ed/i.test(message)) {
+        setAuthRequired(true);
+        setSaved([]);
+        return;
+      }
+      Alert.alert("பட உருவாக்கப் பிழை", message);
+    }
     finally { setBusy(false); }
   };
   const remove = (item: Saved) => Alert.alert("படம் நீக்கம்", "இந்தப் படத்தை நீக்கவா?", [
@@ -44,6 +71,13 @@ export default function CreativeStudioScreen() {
   return <ScrollView contentContainerStyle={s.page}>
     <Text style={s.title}>Creative Studio</Text>
     <Text style={s.sub}>AI Image Generation · உங்கள் கணக்கில் தனிப்பட்ட சேமிப்பு</Text>
+    {authRequired ? <View style={s.card}>
+      <Text style={s.label}>உள்நுழைவு தேவை</Text>
+      <Text style={s.url}>Creative Studio பயன்படுத்த முதலில் உங்கள் XA-SI கணக்கில் உள்நுழையவும். கணக்கு இல்லையெனில் அங்கேயே புதிய கணக்கை உருவாக்கலாம்.</Text>
+      <Pressable onPress={() => router.push("/account")} style={s.button}>
+        <Text style={s.buttonText}>உள்நுழை / கணக்கு உருவாக்கு</Text>
+      </Pressable>
+    </View> : null}
     <View style={s.card}>
       <Text style={s.label}>எந்தப் படம் உருவாக்க வேண்டும்?</Text>
       <TextInput value={prompt} onChangeText={setPrompt} multiline maxLength={4000} placeholder="உங்கள் படத்தின் விவரத்தை எழுதுங்கள்..." style={s.input} />
