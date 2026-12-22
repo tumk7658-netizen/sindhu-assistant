@@ -35,7 +35,7 @@ export default function VoiceDiagnosticsScreen() {
       notificationSubscription.remove();
       stopSindhuVoice();
     };
-  }, [assistant.submitText]);
+  }, [assistant]);
 
   const startTest = async () => {
     if (Platform.OS !== "android") {

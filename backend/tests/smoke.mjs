@@ -83,3 +83,23 @@ const reusedCode = await post("/oauth/token", {
 assert.equal(reusedCode.response.status, 400, "OAuth authorization code must be single-use");
 
 console.log("PASS: register, login, /me session, refresh rotation, logout, OAuth PKCE and one-time code exchange");
+
+// Media / Creative / access-control regression checks (do not need an AI provider).
+const authHeader = { Authorization: "Bearer " + token.data.access_token };
+const noAuthVision = await post("/api/sindhu/vision", { kind: "image", data: "x".repeat(200), mimeType: "image/png" });
+assert.equal(noAuthVision.response.status, 401, "vision requires sign-in");
+const video = await post("/api/sindhu/vision", { kind: "image", data: "x".repeat(200), mimeType: "video/mp4" }, authHeader);
+assert.equal(video.response.status, 400, "video must be rejected");
+const badKind = await post("/api/sindhu/vision", { kind: "video", data: "x".repeat(200), mimeType: "video/mp4" }, authHeader);
+assert.equal(badKind.response.status, 400, "video kind must be rejected");
+const bigBody = await post("/api/sindhu/vision", { kind: "image", data: "A".repeat(200_000), mimeType: "image/png" }, authHeader);
+assert.ok([200, 502, 503, 504].includes(bigBody.response.status), "large image bodies must pass the body limit, got " + bigBody.response.status);
+const images = await json("/api/sindhu/creative/images", { headers: authHeader });
+assert.equal(images.response.status, 200);
+assert.deepEqual(images.data.images, []);
+const missing = await json("/api/sindhu/creative/images/00000000-0000-4000-8000-000000000000", { headers: authHeader });
+assert.equal(missing.response.status, 404);
+const access = await json("/api/sindhu/access", { headers: authHeader });
+assert.equal(access.response.status, 200);
+assert.equal(access.data.role, "family", "non-owner accounts must never be owner");
+console.log("media smoke checks passed");

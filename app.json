@@ -30,6 +30,8 @@
       "expo-audio",
       "expo-secure-store",
       "expo-notifications",
+      ["expo-image-picker", { "photosPermission": "Allow XASI to read a photo you choose so Sindhu can describe it.", "cameraPermission": false, "microphonePermission": false }],
+      "expo-document-picker",
       [
         "expo-location",
         {

@@ -1,5 +1,7 @@
 import React from 'react';
+import { useRouter } from 'expo-router';
 import {
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -67,6 +69,18 @@ const sections = [
 ];
 
 export default function ExploreScreen() {
+  const router = useRouter();
+  const routes: Record<string, string> = {
+    'குரல் நுண்ணறிவு': '/voice-diagnostics',
+    'Smart Memory': '/memory',
+    'Personal Manager': '/personal-manager',
+    'Vision Intelligence': '/vision-intelligence',
+    'Creative Studio': '/creative-studio',
+    'Research Intelligence': '/system-tools',
+    'Document Intelligence': '/system-tools',
+    'Emergency Assistant': '/system-tools',
+    'Device Control': '/system-tools',
+  };
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" />
@@ -90,7 +104,7 @@ export default function ExploreScreen() {
         </View>
 
         {sections.map((item, index) => (
-          <View style={styles.card} key={item.title}>
+          <Pressable style={styles.card} key={item.title} onPress={() => router.push(routes[item.title] as never)}>
             <View style={styles.iconBox}>
               <Text style={styles.icon}>{item.icon}</Text>
             </View>
@@ -98,13 +112,13 @@ export default function ExploreScreen() {
             <View style={styles.details}>
               <Text style={styles.cardTitle}>{item.title}</Text>
               <Text style={styles.description}>{item.description}</Text>
-              <Text style={styles.status}>{item.status}</Text>
+              <Text style={styles.status}>திறந்து பயன்படுத்தவும்</Text>
             </View>
 
             <Text style={styles.number}>
               {String(index + 1).padStart(2, '0')}
             </Text>
-          </View>
+          </Pressable>
         ))}
 
         <Text style={styles.footer}>

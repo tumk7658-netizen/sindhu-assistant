@@ -67,10 +67,22 @@ export default function HomeScreen() {
     const sub = onSindhuTranscript((text) => {
       setLastTranscript(text);
       if (parseSindhuTamilProtocolIntent(text)) return;
+      if (assistant.emergencyPhraseEnabled && text.toLocaleLowerCase().includes(assistant.emergencyPhrase.toLocaleLowerCase())) {
+        void submitText(text);
+        return;
+      }
+      if (assistant.wakeWordEnabled) {
+        const match = /சிந்து|sindhu/i.exec(text);
+        if (!match || match.index === undefined) return;
+        const commandText = text.slice(match.index + match[0].length).replace(/^[\s,.:!?-]+/, "").trim();
+        if (!commandText) return;
+        void submitText(commandText);
+        return;
+      }
       void submitText(text);
     });
     return () => sub.remove();
-  }, [submitText]);
+  }, [assistant.emergencyPhrase, assistant.emergencyPhraseEnabled, assistant.wakeWordEnabled, submitText]);
 
   const features = [
     ['🎙️', 'குரல் உரையாடல்', 'தமிழில் இயல்பாகப் பேசலாம்'],
@@ -111,7 +123,7 @@ export default function HomeScreen() {
             <Text style={styles.brand}>சிந்து</Text>
             <Text style={styles.brandSub}>EA ASSISTANT</Text>
           </View>
-          <Pressable onPress={() => router.push("/account")} style={{marginRight:12,paddingHorizontal:12,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>கணக்கு</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="உள்நுழைவு மற்றும் கணக்கு" onPress={() => router.push("/account")} style={{marginRight:12,paddingHorizontal:12,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>உள்நுழைவு</Text></Pressable>
           <View style={styles.status}>
             <View style={styles.dot}/>
             <Text style={styles.statusText}>தயார்</Text>
@@ -130,6 +142,17 @@ export default function HomeScreen() {
               நான் சிந்து. உங்களுக்கு இன்று என்ன உதவி செய்ய வேண்டும்?
             </Text>
             <Text style={styles.tagline}>உங்கள் அன்பான AI துணை</Text>
+          </View>
+
+          <View style={{flexDirection:"row",flexWrap:"wrap",gap:8,marginBottom:14}}>
+            {([
+              ["Tasks","/personal-manager"],["Vision","/vision-intelligence"],["Creative","/creative-studio"],
+              ["Memory","/memory"],["குரல் சோதனை","/voice-diagnostics"],["கணக்கு","/account"],["அமைப்புகள்","/settings"],
+            ] as const).map(([label,href]) => (
+              <Pressable key={href} onPress={() => router.push(href)} style={{paddingHorizontal:14,paddingVertical:10,borderRadius:12,backgroundColor:"#EEE8FF"}}>
+                <Text style={{color:purple,fontWeight:"800"}}>{label}</Text>
+              </Pressable>
+            ))}
           </View>
 
           <View style={styles.messageBox}>

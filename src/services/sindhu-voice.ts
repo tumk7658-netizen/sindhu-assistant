@@ -6,6 +6,10 @@ export async function startSindhuVoice(): Promise<boolean> {
   try {
     const mic = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
     if (mic !== PermissionsAndroid.RESULTS.GRANTED) return false;
+    // Android 13+: the foreground-service notification is hidden without this; voice still works if denied.
+    if (Number(Platform.Version) >= 33) {
+      await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS' as never).catch(() => undefined);
+    }
     const started = await SindhuVoice.startListening();
     if (!started) return false;
 
