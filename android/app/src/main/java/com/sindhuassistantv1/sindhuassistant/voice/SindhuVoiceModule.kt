@@ -86,6 +86,7 @@ class SindhuVoiceModule(context: ReactApplicationContext) :
             putBoolean("hasNotificationAccess", SindhuNotificationListener.hasAccess(context))
             putBoolean("hasRecordAudioPermission", context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
             putBoolean("hasPostNotificationsPermission", Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+            putString("lastError", context.getSharedPreferences("sindhu_voice_runtime", Context.MODE_PRIVATE).getString("VOICE_LAST_ERROR", null))
         })
     }
 
