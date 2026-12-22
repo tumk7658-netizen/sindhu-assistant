@@ -36,7 +36,10 @@ export default function SystemToolsScreen() {
     setChecks(next);
   }, []);
 
-  useEffect(() => { void diagnose(); }, [diagnose]);
+  useEffect(() => {
+    const task = setTimeout(() => { void diagnose(); }, 0);
+    return () => clearTimeout(task);
+  }, [diagnose]);
 
   const open = async (url: string) => {
     try {
@@ -60,7 +63,7 @@ export default function SystemToolsScreen() {
     catch { Alert.alert("குரல்", "Text-to-Speech கிடைக்கவில்லை."); }
   };
 
-  const tools: Array<{ title: string; detail: string; action: () => void }> = [
+  const tools: { title: string; detail: string; action: () => void }[] = [
     { title: "பயணம் / GPS", detail: "Google Maps-ல் தற்போதைய இடம் மற்றும் வழித்தடத்தைத் திற", action: () => void open("https://www.google.com/maps") },
     { title: "WhatsApp", detail: "WhatsApp-ஐத் திற; செய்தி அனுப்புவதற்கு முன் நீங்களே உறுதிப்படுத்தவும்", action: () => void open("https://wa.me/") },
     { title: "YouTube", detail: "YouTube தேடலைத் திற", action: () => void open("https://www.youtube.com") },
