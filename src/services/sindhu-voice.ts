@@ -18,9 +18,13 @@ export async function startSindhuVoice(): Promise<boolean> {
     // actually entered its recording state before reporting success.
     // The bundled Tamil Dolphin model is about 104 MB and can take several
     // seconds to initialize on lower-memory Android devices.
-    for (let attempt = 0; attempt < 20; attempt += 1) {
+    for (let attempt = 0; attempt < 40; attempt += 1) {
       const status = await SindhuVoice.getStatus();
       if (status?.isListening === true) return true;
+      if (status?.lastError) {
+        console.error('Sindhu voice startup failed:', status.lastError);
+        break;
+      }
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
     console.error('Sindhu voice service did not enter the listening state.');
@@ -42,9 +46,16 @@ export function onSindhuNotification(callback:(event:{key:string;packageName:str
   if (Platform.OS !== 'android' || !voiceEvents) return {remove(){}};
   return voiceEvents.addListener('onNotification',(event) => callback(event as {key:string;packageName:string;title:string|null;text:string|null;postedAt:number;hasReply:boolean}));
 }
-export async function getSindhuVoiceStatus() {
+export type SindhuVoiceStatus = {
+  isListening: boolean;
+  hasNotificationAccess: boolean;
+  hasRecordAudioPermission: boolean;
+  hasPostNotificationsPermission: boolean;
+  lastError?: string | null;
+};
+export async function getSindhuVoiceStatus(): Promise<SindhuVoiceStatus | null> {
   if (Platform.OS !== 'android' || !SindhuVoice?.getStatus) return null;
-  return SindhuVoice.getStatus();
+  return await SindhuVoice.getStatus() as SindhuVoiceStatus;
 }
 export async function openSindhuNotificationSettings():Promise<boolean> {
   if (Platform.OS !== 'android' || !SindhuVoice?.openNotificationAccessSettings) return false;
