@@ -4,6 +4,7 @@ on:
     branches:
       - master
       - feat/xasi-integration-fixes-20261220
+      - fix/voice-startup-diagnostics-20261222
   workflow_dispatch:
 permissions:
   contents: read
