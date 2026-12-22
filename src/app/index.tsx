@@ -6,7 +6,7 @@ import {
   ScrollView, StatusBar, StyleSheet, Text, TextInput, View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { startSindhuVoice, stopSindhuVoice, onSindhuTranscript } from '../services/sindhu-voice';
+import { startSindhuVoice, stopSindhuVoice, onSindhuTranscript, getSindhuVoiceStatus, openSindhuNotificationSettings } from '../services/sindhu-voice';
 import { useSindhuAssistant } from '@/hooks/use-sindhu-assistant';
 import { useSindhuProtocolRuntime } from '@/hooks/use-sindhu-protocol-runtime';
 import { useSindhuAccessProfile } from '@/hooks/use-sindhu-access-profile';
@@ -256,7 +256,19 @@ export default function HomeScreen() {
                   setVoiceEnabled(true);
                   Alert.alert('சிந்து', 'குரல் சேவை இயக்கப்பட்டது.');
                 } else {
-                  Alert.alert('சிந்து', 'மைக்ரோஃபோன் மற்றும் அறிவிப்பு அனுமதிகளைச் சரிபார்க்கவும்.');
+                  const status = await getSindhuVoiceStatus();
+                  const reasons = [
+                    status?.hasRecordAudioPermission ? null : 'மைக்ரோஃபோன் அனுமதி வழங்கப்படவில்லை.',
+                    status?.lastError ? 'குரல் சேவை பிழை: ' + status.lastError : null,
+                    status && !status.hasNotificationAccess ? 'அறிவிப்புகளை வாசிக்க Notification Access அமைப்பில் தனியாக அனுமதி வழங்க வேண்டும்.' : null,
+                    status && !status.hasPostNotificationsPermission ? 'Android அறிவிப்பு அனுமதி வழங்கப்படவில்லை; குரல் சேவை இதனால் மட்டும் தடுக்கப்படாது.' : null,
+                  ].filter(Boolean).join('\\n');
+                  Alert.alert('சிந்து – குரல் சேவை தொடங்கவில்லை',
+                    reasons || 'Native குரல் சேவை Listening நிலையை அடையவில்லை. செயலியை மூடி மீண்டும் திறந்து முயற்சிக்கவும்.',
+                    [
+                      { text: 'சரி', style: 'cancel' },
+                      ...(!status?.hasNotificationAccess ? [{ text: 'Notification Access', onPress: () => { void openSindhuNotificationSettings(); } }] : []),
+                    ]);
                 }
               }
             }}
