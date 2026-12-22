@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - master
+      - feat/xasi-backend-foundation
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +21,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -65,4 +67,4 @@ jobs:
           name: sindhu-assistant-apk
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
