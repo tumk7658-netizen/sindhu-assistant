@@ -277,9 +277,6 @@ class SindhuVoiceService : Service() {
     private fun stopListening() {
         recording = false
         SindhuVoiceModule.isRunning = false
-        getSharedPreferences("sindhu_voice_runtime", MODE_PRIVATE).edit()
-            .putString("VOICE_STATE", "stopped")
-            .apply()
         try {
             audioRecord?.stop()
         } catch (_: Exception) {
