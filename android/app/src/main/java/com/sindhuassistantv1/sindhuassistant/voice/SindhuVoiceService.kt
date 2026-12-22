@@ -66,6 +66,10 @@ class SindhuVoiceService : Service() {
             return START_NOT_STICKY
         }
 
+        getSharedPreferences("sindhu_voice_runtime", MODE_PRIVATE).edit()
+            .putString("VOICE_STATE", "starting")
+            .remove("VOICE_LAST_ERROR")
+            .apply()
         val notification = buildNotification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
@@ -114,6 +118,10 @@ class SindhuVoiceService : Service() {
             }
             recording = true
             SindhuVoiceModule.isRunning = true
+            getSharedPreferences("sindhu_voice_runtime", MODE_PRIVATE).edit()
+                .putString("VOICE_STATE", "listening")
+                .remove("VOICE_LAST_ERROR")
+                .apply()
 
             audioThread = thread(name = "SindhuDolphinAudio") {
                 val pcm = ShortArray(sampleRate * 5)
@@ -178,7 +186,13 @@ class SindhuVoiceService : Service() {
                         }
                     }
                 } catch (e: Exception) {
-                    if (recording) Log.e(TAG, "Voice recognition failed", e)
+                    if (recording) {
+                        Log.e(TAG, "Voice recognition failed", e)
+                        getSharedPreferences("sindhu_voice_runtime", MODE_PRIVATE).edit()
+                            .putString("VOICE_STATE", "error")
+                            .putString("VOICE_LAST_ERROR", e.message ?: e.javaClass.simpleName)
+                            .apply()
+                    }
                 } finally {
                     recording = false
                     SindhuVoiceModule.isRunning = false
@@ -198,6 +212,10 @@ class SindhuVoiceService : Service() {
             recording = false
             SindhuVoiceModule.isRunning = false
             Log.e(TAG, "Could not start Dolphin voice service", e)
+            getSharedPreferences("sindhu_voice_runtime", MODE_PRIVATE).edit()
+                .putString("VOICE_STATE", "error")
+                .putString("VOICE_LAST_ERROR", e.message ?: e.javaClass.simpleName)
+                .apply()
             try { audioRecord?.release() } catch (_: Exception) {}
             try { asr?.release() } catch (_: Exception) {}
             audioRecord = null
@@ -259,6 +277,9 @@ class SindhuVoiceService : Service() {
     private fun stopListening() {
         recording = false
         SindhuVoiceModule.isRunning = false
+        getSharedPreferences("sindhu_voice_runtime", MODE_PRIVATE).edit()
+            .putString("VOICE_STATE", "stopped")
+            .apply()
         try {
             audioRecord?.stop()
         } catch (_: Exception) {
