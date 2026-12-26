@@ -48,7 +48,7 @@ export default function HomeScreen() {
       const match = pool.find(v => {
         const label = `${v.name} ${v.identifier}`.toLowerCase();
         return familyVoiceGender === 'male'
-          ? /male|man|masculine|ravi|kumar/.test(label)
+          ? /\bmale\b|\bman\b|masculine|ravi|kumar/.test(label)
           : /female|woman|feminine|lekha|kalpana/.test(label);
       });
       setFamilyVoiceId(match?.identifier);
