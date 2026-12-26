@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, Platform, TextInput, Switch } from "react-native";
 import * as Speech from "expo-speech";
 import { useSindhuAssistant } from "@/hooks/use-sindhu-assistant";
@@ -6,6 +6,8 @@ import { getSindhuVoiceStatus, onSindhuNotification, onSindhuTranscript, openSin
 
 export default function VoiceDiagnosticsScreen() {
   const assistant = useSindhuAssistant();
+  const submitRef = useRef(assistant.submitText);
+  useEffect(() => { submitRef.current = assistant.submitText; }, [assistant.submitText]);
   const [listening, setListening] = useState(false);
   const [lastHeard, setLastHeard] = useState("");
   const [nativeStatus, setNativeStatus] = useState("சோதிக்கப்படவில்லை");
@@ -27,7 +29,7 @@ export default function VoiceDiagnosticsScreen() {
     });
     const subscription = onSindhuTranscript(text => {
       setLastHeard(text);
-      void assistant.submitText(text);
+      void submitRef.current(text);
     });
     return () => {
       mounted = false;
@@ -35,7 +37,7 @@ export default function VoiceDiagnosticsScreen() {
       notificationSubscription.remove();
       stopSindhuVoice();
     };
-  }, [assistant.submitText]);
+  }, []);
 
   const startTest = async () => {
     if (Platform.OS !== "android") {
