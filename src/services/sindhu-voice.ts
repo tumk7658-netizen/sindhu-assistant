@@ -18,11 +18,11 @@ export function stopSindhuVoice(): void {
 }
 export function onSindhuTranscript(callback:(text:string)=>void) {
   if (Platform.OS !== 'android' || !voiceEvents) return {remove(){}};
-  return voiceEvents.addListener('onTranscript',(event:{text?:string;isFinal?:boolean})=>{if(event?.text && event.isFinal!==false) callback(event.text);});
+  return voiceEvents.addListener('onTranscript',(...args:readonly unknown[])=>{const event=args[0] as {text?:string;isFinal?:boolean};if(event?.text && event.isFinal!==false) callback(event.text);});
 }
 export function onSindhuNotification(callback:(event:{key:string;packageName:string;title:string|null;text:string|null;postedAt:number;hasReply:boolean})=>void) {
   if (Platform.OS !== 'android' || !voiceEvents) return {remove(){}};
-  return voiceEvents.addListener('onNotification',callback);
+  return voiceEvents.addListener('onNotification',(...args:readonly unknown[])=>callback(args[0] as Parameters<typeof callback>[0]));
 }
 export async function getSindhuVoiceStatus() {
   if (Platform.OS !== 'android' || !SindhuVoice?.getStatus) return null;
