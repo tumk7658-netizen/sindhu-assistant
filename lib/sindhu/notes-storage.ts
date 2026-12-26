@@ -18,30 +18,36 @@ function getNotesFilePath(): string {
   return `${directory}sindhu-notes.json`;
 }
 
+// Never interpret a failed read as an empty store.
+function parseNotes(raw: string): SindhuNote[] {
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed) || !parsed.every(n =>
+    n && typeof n.id === "string" && typeof n.title === "string" &&
+    typeof n.content === "string" && Number.isFinite(n.createdAt) && Number.isFinite(n.updatedAt)
+  )) throw new Error("குறிப்புகளின் தரவு சரியாக இல்லை.");
+  return parsed as SindhuNote[];
+}
+
 async function readAllNotes(): Promise<SindhuNote[]> {
   const path = getNotesFilePath();
-
-  try {
-    const info = await FileSystem.getInfoAsync(path);
-    if (!info.exists) return [];
-
-    const raw = await FileSystem.readAsStringAsync(path);
-    const parsed: unknown = JSON.parse(raw);
-
-    if (!Array.isArray(parsed)) return [];
-    return parsed as SindhuNote[];
-  } catch {
-    return [];
-  }
+  const info = await FileSystem.getInfoAsync(path);
+  if (!info.exists) return [];
+  return parseNotes(await FileSystem.readAsStringAsync(path));
 }
 
 async function writeAllNotes(notes: SindhuNote[]): Promise<void> {
   const path = getNotesFilePath();
-
-  await FileSystem.writeAsStringAsync(
-    path,
-    JSON.stringify(notes, null, 2),
-  );
+  const temp = path + ".tmp";
+  const raw = JSON.stringify(notes, null, 2);
+  await FileSystem.writeAsStringAsync(temp, raw);
+  parseNotes(await FileSystem.readAsStringAsync(temp));
+  if ((await FileSystem.getInfoAsync(path)).exists) {
+    const previous = await FileSystem.readAsStringAsync(path);
+    parseNotes(previous);
+    await FileSystem.writeAsStringAsync(path + ".bak", previous);
+  }
+  await FileSystem.writeAsStringAsync(path, raw);
+  await FileSystem.deleteAsync(temp, { idempotent: true }).catch(() => {});
 }
 
 export async function listSindhuNotes(): Promise<SindhuNote[]> {
