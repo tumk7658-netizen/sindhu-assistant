@@ -150,7 +150,7 @@ export default function HomeScreen() {
 
           <View style={styles.grid}>
             {visibleFeatures.map(([icon, title, desc]) => (
-              <Pressable style={styles.card} key={title} onPress={() => { if (title === "Personal Manager" && accessProfile.isMaster) router.push("/personal-manager"); }}>
+              <Pressable style={styles.card} key={title} onPress={() => { if (!accessProfile.isMaster) return; if (title === "Personal Manager") router.push("/personal-manager"); if (title === "Vision Intelligence") router.push({pathname:"/studio",params:{mode:"vision"}}); if (title === "Creative Studio") router.push({pathname:"/studio",params:{mode:"creative"}}); }}>
                 <Text style={styles.cardIcon}>{icon}</Text>
                 <Text style={styles.cardTitle}>{title}</Text>
                 <Text style={styles.cardDesc}>{desc}</Text>
