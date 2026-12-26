@@ -47,6 +47,10 @@ async function familyTrpcQuery<T>(
 }
 
 export async function loadSindhuAccessProfile(): Promise<SindhuAccessProfile> {
+  try {
+    const master = await apiCall<SindhuAccessProfile>("/api/xasi/access");
+    if (master.authenticated && master.role === "master") return sanitizeFamilyProfile(master);
+  } catch { /* Non-master accounts use the family gateway. */ }
   const profile = await familyTrpcQuery<{
     authenticated?: boolean;
     role?: "master" | "family" | "user";
