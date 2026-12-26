@@ -3,7 +3,9 @@ on:
   push:
     branches: [master]
     paths:
-      - 'src/app/**'
+      - 'src/**'
+      - 'tsconfig.json'
+      - 'lib/_core/**'
       - 'lib/sindhu/**'
       - 'backend/**'
       - '.github/workflows/studio-check.yml'
