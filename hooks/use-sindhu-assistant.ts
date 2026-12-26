@@ -330,7 +330,15 @@ const travelSessionStartedAt = useRef(0);
       }
 
       if (command.kind !== "assistant-question") {
-      await executeSindhuAction(command);
+      try {
+        const result = await executeSindhuAction(command);
+        const notes = command.kind === "notes-read" && Array.isArray(result.data)
+          ? result.data.map((n: { title: string; content: string }) => `${n.title}: ${n.content}`).join("\n")
+          : "";
+        reply(notes ? `${result.message}\n${notes}` : result.message);
+      } catch (cause) {
+        reply(cause instanceof Error ? cause.message : "செயலை முடிக்க முடியவில்லை.");
+      }
       return command;
     }
 
