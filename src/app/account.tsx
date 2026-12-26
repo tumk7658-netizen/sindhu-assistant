@@ -22,7 +22,15 @@ export default function AccountScreen() {
     }
   };
 
-  useEffect(() => { void checkSession(); }, []);
+  useEffect(() => {
+    let active = true;
+    void xasiGetMe().then(user => {
+      if (active) { setAccount(user); setStatus("Session சரிபார்ப்பு வெற்றி"); }
+    }).catch(() => {
+      if (active) { setAccount(null); setStatus("Login தேவை"); }
+    });
+    return () => { active = false; };
+  }, []);
 
   const run = async (action: "login" | "register") => {
     if (!email.trim() || password.length < 10) {
