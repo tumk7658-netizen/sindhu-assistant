@@ -13,6 +13,7 @@ studioRouter.use(async (req,res,next) => {
   } catch { res.status(401).json({error:"Session expired"}); }
 });
 const base = () => config.AI_BASE_URL?.replace(/\/+$/, "") || "";
+studioRouter.get("/access", (_req,res) => res.json({authenticated:true,role:"master",capabilities:["master_authorized"],masterControlsVisible:true}));
 studioRouter.post("/vision", async (req,res) => {
   const parsed = z.object({image:z.string().max(8000000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/),question:z.string().max(2000)}).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({error:"Invalid image or question"});
