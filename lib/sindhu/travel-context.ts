@@ -1,4 +1,4 @@
-import type { TravelUpdateEvent } from "@/modules/sindhu-voice";
+import type { TravelUpdateEvent } from "./android-bridge";
 
 export type TravelContext = {
   activity: string;
