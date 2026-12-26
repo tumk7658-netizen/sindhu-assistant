@@ -21,6 +21,7 @@
     "**/*backup*/**",
     "**/*.backup-*",
     "android",
+    "backend",
     "dist",
     "build"
   ]
