@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import * as Speech from 'expo-speech';
 import {
@@ -21,6 +21,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const assistant = useSindhuAssistant();
   const submitText = assistant.submitText;
+  const submitRef = useRef(submitText);
+  useEffect(() => { submitRef.current = submitText; }, [submitText]);
   const accessProfile = useSindhuAccessProfile();
   const [familyUiContext, setFamilyUiContext] = useState<SindhuFamilyUiContext | null>(null);
 
@@ -67,10 +69,10 @@ export default function HomeScreen() {
     const sub = onSindhuTranscript((text) => {
       setLastTranscript(text);
       if (parseSindhuTamilProtocolIntent(text)) return;
-      void submitText(text);
+      void submitRef.current(text);
     });
     return () => sub.remove();
-  }, [submitText]);
+  }, []);
 
   const features = [
     ['🎙️', 'குரல் உரையாடல்', 'தமிழில் இயல்பாகப் பேசலாம்'],
