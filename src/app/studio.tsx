@@ -51,7 +51,7 @@ export default function Studio() {
     try {
       const perm = await Media.requestPermissionsAsync(true);
       if (!perm.granted) throw new Error("படம் சேமிக்க அனுமதி தேவை.");
-      const path = FS.cacheDirectory + "xasi-" + Date.now() + ".png";
+      const path = FS.cacheDirectory + "xasi-studio-result.png";
       if (uri.startsWith("data:image/png;base64,")) {
         await FS.writeAsStringAsync(path,uri.split(",")[1],{encoding:FS.EncodingType.Base64});
       } else {
