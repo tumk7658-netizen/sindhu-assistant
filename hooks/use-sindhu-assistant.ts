@@ -71,7 +71,7 @@ const travelSessionStartedAt = useRef(0);
           );
           const selectedVoice =
             (language === "ta"
-              ? matchingVoices.find((voice) => /female|woman/i.test(voice.name))
+              ? matchingVoices.find((voice) => /female|woman|kalpana|lekha/i.test(`${voice.name} ${voice.identifier}`) && !/\bmale\b/i.test(`${voice.name} ${voice.identifier}`))
               : undefined) ?? matchingVoices[0];
           await Speech.stop();
           Speech.speak(text, {
