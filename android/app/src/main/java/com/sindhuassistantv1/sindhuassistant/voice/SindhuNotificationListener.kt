@@ -193,8 +193,14 @@ class SindhuNotificationListener : NotificationListenerService() {
       return
     }
     val bestVoice = engine.voices
-      ?.filter { it.locale.language == locale.language && !it.isNetworkConnectionRequired }
-      ?.sortedWith(compareBy({ !it.name.contains("female", ignoreCase = true) }, { it.name }))
+      ?.filter {
+        val name = it.name.lowercase(Locale.ROOT)
+        it.locale.language == locale.language && !it.isNetworkConnectionRequired &&
+          (locale.language != "ta" ||
+            (Regex("female|woman|feminine|lekha|kalpana").containsMatchIn(name) &&
+             !Regex("(^|[^a-z])male([^a-z]|$)|masculine|ravi|kumar").containsMatchIn(name)))
+      }
+      ?.sortedBy { it.name }
       ?.firstOrNull()
     if (bestVoice == null) {
       speechReady = false
