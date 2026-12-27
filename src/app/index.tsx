@@ -108,7 +108,7 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <Text style={styles.logo}>✿</Text>
           <View style={{flex: 1}}>
-            <Text style={styles.brand}>சிந்து</Text>
+            <Text style={styles.brand}>XA-SI</Text>
             <Text style={styles.brandSub}>EA ASSISTANT</Text>
           </View>
           <Pressable onPress={() => router.push("/account")} style={{marginRight:12,paddingHorizontal:12,paddingVertical:8,borderRadius:12,backgroundColor:"#EEE8FF"}}><Text style={{color:purple,fontWeight:"800"}}>கணக்கு</Text></Pressable>
@@ -127,16 +127,16 @@ export default function HomeScreen() {
               {accessProfile.isMaster ? 'வணக்கம் பாபு!' : 'வணக்கம்!'}
             </Text>
             <Text style={styles.intro}>
-              நான் சிந்து. உங்களுக்கு இன்று என்ன உதவி செய்ய வேண்டும்?
+              நான் XA-SI. உங்களுக்கு இன்று என்ன உதவி செய்ய வேண்டும்?
             </Text>
             <Text style={styles.tagline}>உங்கள் அன்பான AI துணை</Text>
           </View>
 
           <View style={styles.messageBox}>
-            <Text style={styles.messageTitle}>சிந்து உரையாடல்</Text>
+            <Text style={styles.messageTitle}>XA-SI உரையாடல்</Text>
             {assistant.messages.slice(-6).map((item) => (
               <Text key={item.id} style={styles.messageDesc}>
-                {item.role === "user" ? "நீங்கள்: " : "சிந்து: "}{item.text}
+                {item.role === "user" ? "நீங்கள்: " : "XA-SI: "}{item.text}
               </Text>
             ))}
             {assistant.error ? <Text style={styles.messageDesc}>{assistant.error}</Text> : null}
@@ -169,13 +169,13 @@ export default function HomeScreen() {
                 <Text style={[styles.messageTitle,{marginTop:16}]}>Speaker Authentication</Text>
                 <Text style={styles.messageDesc}>நிலை: {speakerStatus}</Text>
                 <View style={{flexDirection:'row',flexWrap:'wrap',gap:14,marginTop:10}}>
-                  <Pressable onPress={async () => { const ok=await startSindhuVoice(); if(ok && await beginSpeakerEnrollment()) setSpeakerStatus('பதிவு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('சிந்து','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>என் குரலைப் பதிவு செய்</Text></Pressable>
-                  <Pressable onPress={async () => { const ok=await startSindhuVoice(); if(ok && await beginSpeakerVerification()) setSpeakerStatus('சரிபார்ப்பு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('சிந்து','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>குரலைச் சரிபார்</Text></Pressable>
+                  <Pressable onPress={async () => { const ok=await startSindhuVoice(); if(ok && await beginSpeakerEnrollment()) setSpeakerStatus('பதிவு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('XA-SI','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>என் குரலைப் பதிவு செய்</Text></Pressable>
+                  <Pressable onPress={async () => { const ok=await startSindhuVoice(); if(ok && await beginSpeakerVerification()) setSpeakerStatus('சரிபார்ப்பு நடைபெறுகிறது — 5 விநாடிகள் பேசுங்கள்'); else Alert.alert('XA-SI','குரல் சேவையைத் தொடங்க முடியவில்லை.'); }}><Text style={{color:purple,fontWeight:'700'}}>குரலைச் சரிபார்</Text></Pressable>
                   <Pressable onPress={async () => { const status=await getSpeakerStatus(); const labels:Record<string,string>={enrolled:'குரல் பதிவு முடிந்தது',verified:'குரல் உறுதி செய்யப்பட்டது',rejected:'குரல் பொருந்தவில்லை',not_enrolled:'முதலில் குரலைப் பதிவு செய்யவும்',error:'சரிபார்ப்பில் பிழை',enrolling:'பதிவு நடைபெறுகிறது',verifying:'சரிபார்ப்பு நடைபெறுகிறது',unavailable:'சாதனத்தில் கிடைக்கவில்லை'}; setSpeakerStatus(labels[status]||status); }}><Text style={{color:purple,fontWeight:'700'}}>நிலையைப் புதுப்பி</Text></Pressable>
                 </View>
               </>
             ) : null}
-            <Text style={[styles.messageTitle,{marginTop:18}]}>சிந்து தயாராக இருக்கிறது</Text>
+            <Text style={[styles.messageTitle,{marginTop:18}]}>XA-SI தயாராக இருக்கிறது</Text>
             <Text style={styles.messageDesc}>
               பாபு, உங்கள் கட்டளைக்காகக் காத்திருக்கிறேன்.
             {lastTranscript ? <Text style={styles.messageDesc}>கேட்டது: {lastTranscript}</Text> : null}
@@ -226,14 +226,14 @@ export default function HomeScreen() {
               if (voiceEnabled) {
                 stopSindhuVoice();
                 setVoiceEnabled(false);
-                Alert.alert('சிந்து', 'குரல் சேவை நிறுத்தப்பட்டது.');
+                Alert.alert('XA-SI', 'குரல் சேவை நிறுத்தப்பட்டது.');
               } else {
                 const started = await startSindhuVoice();
                 if (started) {
                   setVoiceEnabled(true);
-                  Alert.alert('சிந்து', 'குரல் சேவை இயக்கப்பட்டது.');
+                  Alert.alert('XA-SI', 'குரல் சேவை இயக்கப்பட்டது.');
                 } else {
-                  Alert.alert('சிந்து', 'மைக்ரோஃபோன் மற்றும் அறிவிப்பு அனுமதிகளைச் சரிபார்க்கவும்.');
+                  Alert.alert('XA-SI', 'மைக்ரோஃபோன் மற்றும் அறிவிப்பு அனுமதிகளைச் சரிபார்க்கவும்.');
                 }
               }
             }}
@@ -244,7 +244,7 @@ export default function HomeScreen() {
             style={styles.input}
             value={message}
             onChangeText={setMessage}
-            placeholder="சிந்துவிடம் பேசுங்கள்..."
+            placeholder="XA-SI-யிடம் பேசுங்கள்..."
             placeholderTextColor="#999"
             onSubmitEditing={() => {
               if (message.trim()) {
