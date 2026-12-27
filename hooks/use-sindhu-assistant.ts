@@ -69,10 +69,18 @@ const travelSessionStartedAt = useRef(0);
           const matchingVoices = voices.filter((voice) =>
             voice.language.replace(/_/g, "-").toLowerCase().startsWith(language),
           );
-          const selectedVoice =
-            (language === "ta"
-              ? matchingVoices.find((voice) => /female|woman/i.test(voice.name))
-              : undefined) ?? matchingVoices[0];
+          // Never silently fall back to an arbitrary voice for Tamil.
+          const selectedVoice = language === "ta"
+            ? matchingVoices.find((voice) => {
+                const label = `${voice.name} ${voice.identifier}`.toLowerCase();
+                return /female|woman|feminine|lekha|kalpana/.test(label)
+                  && !/(^|[^a-z])male([^a-z]|$)|masculine|\bravi\b|\bkumar\b/.test(label);
+              })
+            : matchingVoices[0];
+          if (language === "ta" && !selectedVoice) {
+            setError("தமிழ் பெண் குரல் கிடைக்கவில்லை. Android TTS அமைப்பில் குரலை நிறுவித் தேர்வு செய்யவும்.");
+            return;
+          }
           await Speech.stop();
           Speech.speak(text, {
             language: locale,
