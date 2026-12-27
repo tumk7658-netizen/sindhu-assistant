@@ -41,6 +41,7 @@ const travelSessionStartedAt = useRef(0);
   const [emergencyPhrase, setEmergencyPhrase] = useState("சிந்து பாதுகாப்பு சொல்");
   const [emergencyPhraseEnabled, setEmergencyPhraseEnabled] = useState(false);
   const voicesRef = useRef<Speech.Voice[] | null>(null);
+  const speechRequestRef = useRef(0);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 350);
   const stopTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,6 +62,7 @@ const travelSessionStartedAt = useRef(0);
   const speak = useCallback(
     (text: string) => {
       if (!readAloud || !text.trim()) return;
+      const request = ++speechRequestRef.current;
       void (async () => {
         try {
           const voices = voicesRef.current ?? (await Speech.getAvailableVoicesAsync());
@@ -81,7 +83,10 @@ const travelSessionStartedAt = useRef(0);
             setError("தமிழ் பெண் குரல் கிடைக்கவில்லை. Android TTS அமைப்பில் குரலை நிறுவித் தேர்வு செய்யவும்.");
             return;
           }
+          if (request !== speechRequestRef.current) return;
+          await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
           await Speech.stop();
+          if (request !== speechRequestRef.current) return;
           Speech.speak(text, {
             language: locale,
             ...(selectedVoice ? { voice: selectedVoice.identifier } : {}),
@@ -464,6 +469,7 @@ const travelSessionStartedAt = useRef(0);
           if (recorder.uri) await FileSystem.deleteAsync(recorder.uri, { idempotent: true });
         }).catch(() => undefined);
       }
+      speechRequestRef.current += 1;
       void Speech.stop();
     },
     [recorder],
